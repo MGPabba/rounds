@@ -36,8 +36,28 @@ async def main():
     for size in range(10, 31):
         font_cache[size] = pygame.font.SysFont(None, size)
 
+    # setup saved data
+    saved_data = {
+        "endless_mode": {
+            "scene": None,
+            "music_path": None
+        },
+        "story_mode": {
+            "scene": None,
+            "music_path": None,
+            "player_bots": [],
+            "gears": 0,
+        },
+        "checkpoint": {
+            "scene": None,
+            "music_path": None,
+            "player_bots": [],
+            "gears": 0,
+        },
+    }    
+
     # initalize the first scene
-    current_scene = MainMenuScene(fonts, font_cache)
+    current_scene = MainMenuScene(fonts, font_cache, saved_data)
     running = True
 
     while running:

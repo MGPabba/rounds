@@ -16,7 +16,7 @@ from .goons import (
     DummyGoon, PatrollingGoon
 )
 from .helper import wrap_text, dynamic_text, render_text
-from .battle import ActionBox, LoreBox, ShopBox, ShopBar, ShopMenu, PlayerZone, EnemyZone, Execution
+from .battle import SystemBox, ActionBox, LoreBox, ShopBox, ShopBar, ShopMenu, PlayerZone, EnemyZone, Execution
 from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, HealProjectile, GlitchyHealProjectile
 
 # ------------------------------
@@ -24,34 +24,48 @@ from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, Las
 # ------------------------------
 
 class MainMenuScene():
-    def __init__(self, fonts, font_cache):
+    def __init__(self, fonts, font_cache, saved_data):
         # scene texts
         self.fonts = fonts
         self.font_cache = font_cache
         self.text_cache = {}
 
+        # saved game data
+        self.saved_data = saved_data
+
+        # scene music and sound effects
+        pygame.mixer.music.load("assets/main_menu/main_menu_music.mp3")
+        pygame.mixer.music.set_volume(0.5)
+        pygame.mixer.music.play(-1)
+        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.mp3")
+
         # scene buttons
-        self.buttons = [
-            {
-                "text": "Story Mode",
-                "rect": pygame.Rect(500, 335, 200, 80),
-            },
-            {
-                "text": "Endless Mode",
-                "rect": pygame.Rect(500, 500, 200, 80),
-            }
-        ]
+        self.story_button = pygame.Rect(500, 335, 200, 80)
+        self.endless_button = pygame.Rect(500, 500, 200, 80)
     
     def handle_input(self, events):
-        # enters the selected game mode based on button click
         for event in events:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                for button in self.buttons:
-                    if button["rect"].collidepoint(event.pos):
-                        if button["text"] == "Story Mode":
-                            return Chapter1CutScene(self.fonts, self.font_cache)
-                        elif button["text"] == "Endless Mode":
-                            return EndlessModeScene(self.fonts, self.font_cache)
+
+                # if saved story mode, return to it, otherwise start a new story mode game
+                if self.story_button.collidepoint(event.pos):
+                    self.select_button_sound.play()
+                    if self.saved_data["story_mode"]["scene"]:
+                        return self.saved_data["story_mode"]["scene"]
+                    else:
+                        return Chapter1CutScene(self.fonts, self.font_cache)
+
+                # if saved endless mode, return to it, otherwise start a new endless mode game
+                elif self.endless_button.collidepoint(event.pos):
+                    self.select_button_sound.play()
+                    if self.saved_data["endless_mode"]["scene"]:
+                        pygame.mixer.music.load(self.saved_data["endless_mode"]["music_path"])
+                        pygame.mixer.music.set_volume(0.5)
+                        pygame.mixer.music.play(-1)
+                        return self.saved_data["endless_mode"]["scene"]
+                    else:
+                        return EndlessModeScene(self.fonts, self.font_cache, self.saved_data)
+        
         return self
 
     def update(self):
@@ -60,6 +74,7 @@ class MainMenuScene():
     def draw(self, screen):
         # draw main menu background
         screen.fill((10, 10, 25))
+        mouse_pos = pygame.mouse.get_pos()
 
         # draw title text
         welcome_text = render_text(self.fonts, self.text_cache, 24, "Welcome to", (255, 255, 255))
@@ -69,29 +84,26 @@ class MainMenuScene():
         screen.blit(welcome_text, welcome_text_rect)
         screen.blit(title_text, title_text_rect)
 
-        # button rectangles
-        story_button_rect = self.buttons[0]["rect"]
-        endless_button_rect = self.buttons[1]["rect"]
-
-        # change button color based on hover
-        mouse_pos = pygame.mouse.get_pos()
-        if story_button_rect.collidepoint(mouse_pos):
-            story_button_color = (150, 150, 255)
-        else:
-            story_button_color = (100, 100, 255)
-        if endless_button_rect.collidepoint(mouse_pos):
-            endless_button_color = (150, 150, 255)
-        else:
-            endless_button_color = (100, 100, 255)
-
         # draw story mode button
-        pygame.draw.rect(screen, story_button_color, story_button_rect)
+        if self.story_button.collidepoint(mouse_pos):
+            button_color = (150, 150, 255)
+        else:
+            button_color = (100, 100, 255)
+        pygame.draw.rect(screen, button_color, self.story_button)
+
+        # draw story mode button text
         story_text = dynamic_text(self.font_cache, self.text_cache, "Story Mode", 180, 30, (255, 255, 255))
         story_text_rect = story_text.get_rect(center=(600, 375))
         screen.blit(story_text, story_text_rect)
 
         # draw endless mode button
-        pygame.draw.rect(screen, endless_button_color, endless_button_rect)
+        if self.endless_button.collidepoint(mouse_pos):
+            button_color = (150, 150, 255)
+        else:
+            button_color = (100, 100, 255)
+        pygame.draw.rect(screen, button_color, self.endless_button)
+
+        # draw endless mode button text
         endless_text = dynamic_text(self.font_cache, self.text_cache, "Endless Mode", 180, 80, (255, 255, 255))
         endless_text_rect = endless_text.get_rect(center=(600, 540))
         screen.blit(endless_text, endless_text_rect)
@@ -101,19 +113,29 @@ class MainMenuScene():
 # ------------------------------
 
 class EndlessModeScene():
-    def __init__(self, fonts, font_cache):
+    def __init__(self, fonts, font_cache, saved_data):
         # scene texts
         self.fonts = fonts
         self.font_cache = font_cache
         self.text_cache = {}
 
+        # saved game data
+        self.saved_data = saved_data
+
         # scene music and sound effects
-        pygame.mixer.music.load("assets/endless/endless_music.mp3")
+        self.music_path = "assets/endless/endless_music.mp3"
+        pygame.mixer.music.load(self.music_path)
         pygame.mixer.music.set_volume(0.5)
         pygame.mixer.music.play(-1)
         self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.mp3")
+        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.mp3")
+
+        # game over buttons
+        self.reset_button = pygame.Rect(450, 400, 300, 50)
+        self.return_button = pygame.Rect(450, 470, 300, 50)
 
         # create game elements
+        self.system_box = SystemBox()
         self.action_box = ActionBox()
         self.lore_box = LoreBox()
         self.shop_box = ShopBox()
@@ -445,8 +467,23 @@ class EndlessModeScene():
             self.enemy_goons.append(new_goon)
 
     def handle_input(self, events):
-        # dont allow any input if the game is over
+        # dont allow any other input if the game is over
         if self.battle_state == "Game Over":
+            for event in events:
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+                    # reset the endless mode
+                    if self.reset_button.collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        self.saved_data["endless_mode"]["scene"] = None
+                        return EndlessModeScene(self.fonts, self.font_cache, self.saved_data)
+
+                    # return to the main menu with saved scene
+                    elif self.return_button.collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        self.saved_data["endless_mode"]["scene"] = None
+                        return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
+                    
             return self
 
         for event in events:
@@ -460,6 +497,36 @@ class EndlessModeScene():
 
                 # handle left mouse clicks
                 if event.button == 1:
+
+                    # handle system box events
+                    self.battle_state, self.previous_battle_state = self.system_box.handle_event(event, self.battle_state, self.previous_battle_state)
+
+                    # handle confirmation popup events
+                    if self.battle_state == "Confirm Popup":
+
+                        # handle confirmation popup button clicks
+                        if self.system_box.confirm_button_rect.collidepoint(event.pos):
+                            self.select_button_sound.play()
+
+                            # reset the endless mode
+                            if self.system_box.popup == "reset":
+                                self.saved_data["endless_mode"]["scene"] = None
+                                return EndlessModeScene(self.fonts, self.font_cache, self.saved_data)
+
+                            # return to the main menu with saved scene
+                            elif self.system_box.popup == "return":
+                                self.battle_state = self.previous_battle_state
+                                self.system_box.popup = None
+                                self.saved_data["endless_mode"]["scene"] = self
+                                self.saved_data["endless_mode"]["music_path"] = self.music_path
+                                return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
+
+                        # return back to the game
+                        elif self.system_box.cancel_button_rect.collidepoint(event.pos):
+                            self.select_button_sound.play()
+                            self.battle_state = self.previous_battle_state
+                            self.system_box.popup = None
+                            return self
 
                     # handle lore box events
                     self.battle_state, self.previous_battle_state, self.lore_scroll, self.lore_target_scroll = self.lore_box.handle_event_click(event,
@@ -480,7 +547,7 @@ class EndlessModeScene():
                             self.gears, self.rounds)
 
                     # handle other events when lore and shop aren't active
-                    elif self.battle_state not in ["Lore Expanded", "Shop"]:
+                    elif self.battle_state not in ["Lore Expanded", "Shop", "Confirm Popup"]:
 
                         # handle player zone, enemy zone, and action box events
                         self.inspecting_character, self.lore_scroll, self.lore_target_scroll, self.gears = self.enemy_zone.handle_event(event,
@@ -528,6 +595,12 @@ class EndlessModeScene():
                         self.lore_target_scroll = 0
                         self.right_click_sound.play()
 
+                    # close confirmation popup
+                    elif self.battle_state == "Confirm Popup":
+                        self.battle_state = self.previous_battle_state
+                        self.system_box.popup = None
+                        self.right_click_sound.play()
+
                     # deselect action, bot, or inspected character
                     elif self.battle_state != "Lazer Movement":
                         if self.chosen_action:
@@ -555,7 +628,7 @@ class EndlessModeScene():
             elif event.type == pygame.KEYDOWN:
 
                 # handle action box events
-                if self.battle_state not in ["Lore Expanded", "Shop", "Lazer Movement"]:
+                if self.battle_state not in ["Lore Expanded", "Shop", "Confirm Popup", "Lazer Movement"]:
                     self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
                         self.battle_state, self.active_bot, self.chosen_action,
                         self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
@@ -648,8 +721,9 @@ class EndlessModeScene():
         self.menu_height = self.shop_menu.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots, self.bot_upgrades, self.battle_state, self.menu_height, self.menu_scroll, self.gears, self.rounds)
 
         # draw bottom boxes
+        self.system_box.draw(screen, self.fonts, self.font_cache, self.text_cache, self.battle_state, self.active_bot)
         self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
-        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_height, self.lore_scroll, self.rounds)
+        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_height, self.lore_scroll)
 
         # draw all active effects
         for effect in self.active_effects:
@@ -662,13 +736,49 @@ class EndlessModeScene():
         self.gun_bot.draw_gun_aiming(screen, self.font_cache, self.text_cache, self.active_bot, self.chosen_action)
         self.lazer_bot.draw_laser(screen, self.enemy_goons, self.battle_state)
 
-        # temp box
-        if self.active_bot:
-            temp_box_color = self.active_bot.box_background_color
-        else:
-            temp_box_color = (50, 50, 50)
-        pygame.draw.rect(screen, temp_box_color, (20, 620, 60, 90))
-        pygame.draw.rect(screen, (255, 255, 255), (20, 620, 60, 90), 3)
+        # draw game over box if the game is over
+        if self.battle_state == "Game Over":
+            mouse_pos = pygame.mouse.get_pos()
+
+            # draw game over box background
+            pygame.draw.rect(screen, (25, 25, 50), (430, 300, 340, 240))
+            pygame.draw.rect(screen, (255, 255, 255), (430, 300, 340, 240), 3)
+
+            # draw game over text
+            game_over_text = render_text(self.fonts, self.text_cache, 40, "Game Over", (255, 255, 255))
+            game_over_text_rect = game_over_text.get_rect(center=(600, 330))
+            screen.blit(game_over_text, game_over_text_rect)
+
+            # draw survival rounds text
+            survival_text = render_text(self.fonts, self.text_cache, 40, f"Survived: {self.rounds} rounds", (255, 255, 255))
+            survival_text_rect = survival_text.get_rect(center=(600, 370))
+            screen.blit(survival_text, survival_text_rect)
+
+            # draw reset button
+            if self.reset_button.collidepoint(mouse_pos):
+                button_color = (150, 150, 255)
+            else:
+                button_color = (100, 100, 255)
+            pygame.draw.rect(screen, button_color, self.reset_button)
+            pygame.draw.rect(screen, (255, 255, 255), self.reset_button, 3)
+
+            # draw reset button text
+            reset_text = dynamic_text(self.font_cache, self.text_cache, "Reset Endless Mode", 280, 40, (255, 255, 255))
+            reset_text_rect = reset_text.get_rect(center=self.reset_button.center)
+            screen.blit(reset_text, reset_text_rect)
+
+            # draw return button
+            if self.return_button.collidepoint(mouse_pos):
+                button_color = (150, 150, 255)
+            else:
+                button_color = (100, 100, 255)
+            pygame.draw.rect(screen, button_color, self.return_button)
+            pygame.draw.rect(screen, (255, 255, 255), self.return_button, 3)
+
+            # draw return button text
+            return_text = dynamic_text(self.font_cache, self.text_cache, "Return to Main Menu", 280, 40, (255, 255, 255))
+            return_text_rect = return_text.get_rect(center=self.return_button.center)
+            screen.blit(return_text, return_text_rect)
 
 # ------------------------------
 # STORY MODE
@@ -978,7 +1088,7 @@ class BattleScene():
 
         # draw bottom boxes
         self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
-        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_height, self.lore_scroll, self.rounds)
+        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_height, self.lore_scroll)
 
         # draw all active effects
         for effect in self.active_effects:

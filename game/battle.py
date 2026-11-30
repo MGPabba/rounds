@@ -13,6 +13,127 @@ from .effects import FloatingText
 # BOTTOM BOXES
 # ------------------------------
 
+class SystemBox:
+    def __init__(self):
+        # variable to track which button was clicked
+        self.popup = None
+
+        # system box button rectangles
+        self.reset_box_rect = pygame.Rect(20, 620, 60, 45)
+        self.return_box_rect = pygame.Rect(20, 665, 60, 45)
+
+        # confirmation popup button rectangles
+        self.confirm_button_rect = pygame.Rect(490, 330, 100, 50)
+        self.cancel_button_rect = pygame.Rect(610, 330, 100, 50)
+
+        # sound effects
+        self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.mp3")
+
+    def handle_event(self, event, battle_state, previous_battle_state):
+        # dont allow clicks during certain states
+        if battle_state in ["Lore Expanded", "Shop", "Confirm Popup", "Game Over"]:
+            return battle_state, previous_battle_state
+
+        # open a confirmation popup
+        if self.reset_box_rect.collidepoint(event.pos):
+            self.popup = "reset"
+            previous_battle_state = battle_state
+            battle_state = "Confirm Popup"
+            self.select_button_sound.play()
+        elif self.return_box_rect.collidepoint(event.pos):
+            self.popup = "return"
+            previous_battle_state = battle_state
+            battle_state = "Confirm Popup"
+            self.select_button_sound.play()
+        
+        return battle_state, previous_battle_state
+
+    def draw(self, screen, fonts, font_cache, text_cache, battle_state, active_bot):
+        mouse_pos = pygame.mouse.get_pos()
+
+        # draw reset button
+        if self.reset_box_rect.collidepoint(mouse_pos) and battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Lazer Movement", "Game Over"]:
+            if active_bot:
+                box_color = active_bot.button_color
+            else:
+                box_color = (150, 150, 150)
+        else:
+            if active_bot:
+                box_color = active_bot.box_background_color
+            else:
+                box_color = (50, 50, 50)
+        pygame.draw.rect(screen, box_color, self.reset_box_rect)
+
+        # draw reset button text
+        reset_text = dynamic_text(font_cache, text_cache, "O", 40, 40, (255, 255, 255))
+        reset_text_rect = reset_text.get_rect(center=self.reset_box_rect.center)
+        reset_text_rect.y += 3
+        screen.blit(reset_text, reset_text_rect)
+
+        # draw return button
+        if self.return_box_rect.collidepoint(mouse_pos) and battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Lazer Movement", "Game Over"]:
+            if active_bot:
+                box_color = active_bot.button_color
+            else:
+                box_color = (150, 150, 150)
+        else:
+            if active_bot:
+                box_color = active_bot.box_background_color
+            else:
+                box_color = (50, 50, 50)
+        pygame.draw.rect(screen, box_color, self.return_box_rect)
+
+        # draw return button text
+        return_text = dynamic_text(font_cache, text_cache, "<<", 40, 40, (255, 255, 255))
+        return_text_rect = return_text.get_rect(center=self.return_box_rect.center)
+        screen.blit(return_text, return_text_rect)
+
+        # draw system box outlines
+        pygame.draw.rect(screen, (255, 255, 255), (20, 620, 60, 90), 3)
+        pygame.draw.line(screen, (255, 255, 255), (20, 665), (77, 665), 3)
+
+        # draw confirmation popup if in the confirmation state
+        if battle_state == "Confirm Popup":
+
+            # draw confirmation popup background
+            pygame.draw.rect(screen, (25, 25, 50), (470, 280, 260, 120))
+            pygame.draw.rect(screen, (255, 255, 255), (470, 280, 260, 120), 3)
+
+            # draw confirmation popup text
+            if self.popup == "reset":
+                text = "Reset Endless Mode?"
+            else:
+                text = "Return to Main Menu?"
+            confirm_title_text = render_text(fonts, text_cache, 30, text, (255, 255, 255))
+            confirm_text_rect = confirm_title_text.get_rect(center=(600, 307))
+            screen.blit(confirm_title_text, confirm_text_rect)
+
+            # draw confirm button
+            if self.confirm_button_rect.collidepoint(mouse_pos):
+                button_color = (150, 150, 255)
+            else:
+                button_color = (100, 100, 255)
+            pygame.draw.rect(screen, button_color, self.confirm_button_rect)
+            pygame.draw.rect(screen, (255, 255, 255), self.confirm_button_rect, 2)
+
+            # draw confirm button text
+            confirm_text = dynamic_text(font_cache, text_cache, "Confirm", 90, 40, (255, 255, 255))
+            confirm_text_rect = confirm_text.get_rect(center=self.confirm_button_rect.center)
+            screen.blit(confirm_text, confirm_text_rect)
+
+            # draw cancel button
+            if self.cancel_button_rect.collidepoint(mouse_pos):
+                button_color = (150, 150, 255)
+            else:
+                button_color = (100, 100, 255)
+            pygame.draw.rect(screen, button_color, self.cancel_button_rect)
+            pygame.draw.rect(screen, (255, 255, 255), self.cancel_button_rect, 2)
+
+            # draw cancel button text
+            cancel_text = dynamic_text(font_cache, text_cache, "Cancel", 90, 40, (255, 255, 255))
+            cancel_text_rect = cancel_text.get_rect(center=self.cancel_button_rect.center)
+            screen.blit(cancel_text, cancel_text_rect)
+
 class ActionBox:
     def __init__(self):
         # action button rectangles
@@ -78,7 +199,7 @@ class ActionBox:
             for i, action in enumerate(active_bot.actions):
 
                 # draw action button
-                if battle_state not in ["Lore Expanded", "Shop", "Lazer Movement"]:
+                if battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Lazer Movement"]:
                     if self.buttons[i].collidepoint(mouse_pos) and chosen_action == action["name"]:
                         button_color = (255, 125, 125)
                     elif self.buttons[i].collidepoint(mouse_pos) and not action["used"]:
@@ -133,7 +254,7 @@ class LoreBox:
         return lore_target_scroll
 
     def handle_event_click(self, event, battle_state, previous_battle_state, inspecting_character, lore_height, lore_scroll, lore_target_scroll):
-        if battle_state != "Shop" and inspecting_character:
+        if battle_state not in ["Shop", "Confirm Popup"] and inspecting_character:
 
             # expand lore box if expand button is clicked
             if self.expand_button_rect.collidepoint(event.pos) and battle_state != "Lore Expanded" and lore_height > 80:
@@ -159,14 +280,10 @@ class LoreBox:
             lore_scroll = lore_target_scroll
         return lore_scroll
 
-    def draw(self, screen, fonts, text_cache, battle_state, inspecting_character, lore_height, lore_scroll, rounds):
-        # get lore text based on battle state or inspecting character
+    def draw(self, screen, fonts, text_cache, battle_state, inspecting_character, lore_height, lore_scroll):
+        # get lore text based on inspecting character
         lore = []
-        if battle_state == "Game Over":
-            lore.append(("The enemies have defeated all your bots!", "normal"))
-            lore.append((f"You have survived for a total of {rounds} rounds.", "normal"))
-            lore.append(("Game Over!", "normal"))
-        elif inspecting_character:
+        if inspecting_character:
             inspecting_character.lore_text(fonts, lore)
 
         # calculate lore height
@@ -227,7 +344,7 @@ class LoreBox:
         if inspecting_character:
 
             # draw expand button
-            if self.expand_button_rect.collidepoint(mouse_pos) and battle_state not in ["Lore Expanded", "Shop", "Lazer Movement"] and lore_height > 80:
+            if self.expand_button_rect.collidepoint(mouse_pos) and battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Lazer Movement"] and lore_height > 80:
                 button_color = inspecting_character.button_hover_color
             else:
                 button_color = inspecting_character.button_color
@@ -277,7 +394,7 @@ class ShopBox:
 
     def handle_event(self, event, all_bots, bot_upgrades, battle_state, previous_battle_state):
         # dont open shop when lore is expanded
-        if battle_state == "Lore Expanded":
+        if battle_state in ["Lore Expanded", "Confirm Popup"]:
             return battle_state, previous_battle_state
 
         if self.shop_button_rect.collidepoint(event.pos):
@@ -311,7 +428,7 @@ class ShopBox:
 
         # draw shop button
         mouse_pos = pygame.mouse.get_pos()
-        if self.shop_button_rect.collidepoint(mouse_pos) and battle_state not in ["Lore Expanded", "Lazer Movement", "Game Over"]:
+        if self.shop_button_rect.collidepoint(mouse_pos) and battle_state not in ["Confirm Popup", "Lore Expanded", "Lazer Movement", "Game Over"]:
             if battle_state == "Shop":
                 button_color = (255, 125, 125)
             elif active_bot:
