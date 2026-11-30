@@ -212,9 +212,6 @@ class PercentageProjectile(LinearProjectile):
         pygame.draw.line(screen, self.color, (self.line_two_x1, self.line_two_y1), (self.line_two_x2, self.line_two_y2), 2)
 
 class ShieldProjectile(Projectile):
-    # sound effects
-    get_reduction_shield_sound = pygame.mixer.Sound("assets/characters/get_reduction_shield_sound.ogg")
-
     def __init__(self, color, source_char, target_char, projectile_offset, amount):
         super().__init__(color, source_char, target_char, projectile_offset, amount)
 
@@ -226,6 +223,9 @@ class ShieldProjectile(Projectile):
             self.control_x = 400
         self.control_y1 = self.source_y + (self.target_y - self.source_y) * 0.1
         self.control_y2 = self.source_y + (self.target_y - self.source_y) * 0.9
+
+        # sound effects
+        self.get_reduction_shield_sound = pygame.mixer.Sound("assets/characters/get_reduction_shield_sound.ogg")
 
     def update(self):
         # increase progress of projectile movement
@@ -312,9 +312,6 @@ class HealProjectile(ArcProjectile):
             self.target_char.take_heal(active_effects, self.amount)
 
 class BounceProjectile(ArcProjectile):
-    # sound effects
-    bounce_sound = pygame.mixer.Sound("assets/bots/rico_bot/rico_bot_bounce_sound.ogg")
-
     def __init__(self, color, source_char, target_char, projectile_offset, amount, source_char_type, reduction, base_amount, bounce_amount, characters_hit):
         super().__init__(color, source_char, target_char, projectile_offset, amount, source_char_type)
 
@@ -323,6 +320,9 @@ class BounceProjectile(ArcProjectile):
         self.base_amount = base_amount
         self.bounce_amount = bounce_amount
         self.characters_hit = characters_hit
+
+        # sound effects
+        self.bounce_sound = pygame.mixer.Sound("assets/bots/rico_bot/rico_bot_bounce_sound.ogg")
     
     def update(self, player_bots, enemy_goons, active_effects):
         # move projectile in an arc towards target
@@ -464,15 +464,15 @@ class GlitchyHealProjectile(GlitchyProjectile):
         pygame.draw.rect(screen, self.color, (self.x + self.shake_x, self.y + self.shake_y, 10, 10))
 
 class GlitchyBlockProjectile(GlitchyProjectile):
-    # sound effects
-    get_block_sound = pygame.mixer.Sound("assets/characters/get_block_sound.ogg")
-
     def __init__(self, color, source_char, target_char, projectile_offset, amount):
         super().__init__(color, source_char, target_char, projectile_offset, amount)
         
         # glitchy block projectile specific info
         self.movement = "Forward"
         self.speed = 20
+
+         # sound effects
+        self.get_block_sound = pygame.mixer.Sound("assets/characters/get_block_sound.ogg")
 
     def update(self):
         super().update()
