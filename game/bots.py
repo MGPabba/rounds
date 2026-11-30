@@ -238,7 +238,7 @@ class GunBot(StoryBot):
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/gun_bot/gun_bot_left_gun.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/gun_bot/gun_bot_left_gun_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/gun_bot/gun_bot_left_gun_sound.ogg"),
                 "description": "A basic attack that fires at an enemy.",
                 "scroll": 65,
                 "projectile_offset": (-20, -49)
@@ -250,7 +250,7 @@ class GunBot(StoryBot):
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/gun_bot/gun_bot_right_gun.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/gun_bot/gun_bot_right_gun_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/gun_bot/gun_bot_right_gun_sound.ogg"),
                 "description": "A basic attack that fires at an enemy.",
                 "scroll": 155,
                 "projectile_offset": (35, -18)
@@ -469,7 +469,7 @@ class HealerBot(StoryBot):
                 "target_state": "Target Bot",
                 "image_path": "assets/bots/healer_bot/healer_bot_heal.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/healer_bot/healer_bot_heal_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/healer_bot/healer_bot_heal_sound.ogg"),
                 "description": "Heals a friendly bot.",
                 "scroll": 65,
                 "projectile_offset": (0, 0)
@@ -530,7 +530,7 @@ class RicoBot(Bot):
                 "target_state": "Target Bot",
                 "image_path": "assets/bots/rico_bot/rico_bot_heal.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/rico_bot/rico_bot_heal_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/rico_bot/rico_bot_heal_sound.ogg"),
                 "description": "Shoots a healing ball that heals a friendly bot.",
                 "scroll": 65,
                 "projectile_offset": (37, -21)
@@ -543,7 +543,7 @@ class RicoBot(Bot):
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/rico_bot/rico_bot_bounce.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/rico_bot/rico_bot_bounce_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/rico_bot/rico_bot_bounce_sound.ogg"),
                 "description": "Shoots a bouncy ball that bounces between enemies dealing damage.",
                 "scroll": 155,
                 "projectile_offset": (35, -20)
@@ -607,7 +607,7 @@ class ModBot(Bot):
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/mod_bot/mod_bot_percentage.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/mod_bot/mod_bot_percentage_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/mod_bot/mod_bot_percentage_sound.ogg"),
                 "description": "Shoots a percentage projectile that damages an enemy. The amount of damage is based on the percentage of the enemy's current health. The amount of damage is rounded down with a minimum of 1 damage.",
                 "scroll": 65,
                 "projectile_offset": (-22, -26)
@@ -619,7 +619,7 @@ class ModBot(Bot):
                 "target_state": "Target Bot",
                 "image_path": "assets/bots/mod_bot/mod_bot_shield.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/mod_bot/mod_bot_shield_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/mod_bot/mod_bot_shield_sound.ogg"),
                 "description": "Shoots a shield projectile that creates a shield around a friendly bot. The shield reduces enemy damage for one round. The damage taken is rounded up.",
                 "scroll": 215,
                 "projectile_offset": (21, 19)
@@ -683,7 +683,7 @@ class ElementalBot(Bot):
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/elemental_bot/elemental_bot_fire.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/elemental_bot/elemental_bot_fire_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/elemental_bot/elemental_bot_fire_sound.ogg"),
                 "description": "Shoots a fire projectile at an enemy. Sets the enemy on fire, dealing damage over time. The fire does damage at the end of the round. Fire damage ignores effects.",
                 "scroll": 65,
                 "projectile_offset": (-22, 11)
@@ -695,7 +695,7 @@ class ElementalBot(Bot):
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/elemental_bot/elemental_bot_ice.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/elemental_bot/elemental_bot_ice_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/elemental_bot/elemental_bot_ice_sound.ogg"),
                 "description": "Shoots an ice projectile at an enemy. After the enemy has been hit multiple times, it will be frozen and cannot attack for a round.",
                 "scroll": 220,
                 "projectile_offset": (10, 13)
@@ -757,7 +757,7 @@ class LazerBot(Bot):
                 "target_state": "Target Line",
                 "image_path": "assets/bots/lazer_bot/lazer_bot_pierce.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/lazer_bot/lazer_bot_pierce_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/lazer_bot/lazer_bot_pierce_sound.ogg"),
                 "description": "Fires a laser beam that can pierce through multiple enemies in a straight line. The laser beam can be aimed with the mouse position. Click to fire the laser beam and all enemies in the line will take damage. You can move lazer bot up and down by dragging it. Move lazer bot to have better aim with the laser beam.",
                 "scroll": 65,
                 "projectile_offset": (11, -1)
@@ -771,7 +771,7 @@ class LazerBot(Bot):
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/lazer_bot/lazer_bot_barrage.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/lazer_bot/lazer_bot_barrage_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/lazer_bot/lazer_bot_barrage_sound.ogg"),
                 "description": "Fires a laser beam at every enemy in the battle. This action can only be used after charging up the barrage. Each enemy hit with the Pierce action will charge up the barrage.",
                 "scroll": 275,
                 "projectile_offset": (-12, -8)
@@ -882,7 +882,7 @@ class ChaosBot(Bot):
                 "target_state": "Target Any",
                 "image_path": "assets/bots/chaos_bot/chaos_bot_random.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/chaos_bot/chaos_bot_random_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/chaos_bot/chaos_bot_random_sound.ogg"),
                 "description": "Shoots a glitchy projectile that can heal a friendly bot or damage an enemy. The amount of healing or damage is random.",
                 "scroll": 65,
                 "projectile_offset": (-6, 6)
@@ -894,7 +894,7 @@ class ChaosBot(Bot):
                 "target_state": "Target Bot",
                 "image_path": "assets/bots/chaos_bot/chaos_bot_barrier.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/chaos_bot/chaos_bot_barrier_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/chaos_bot/chaos_bot_barrier_sound.ogg"),
                 "description": "Shoots a glitchy projectile that creates a barrier around a friendly bot. The barrier has a chance to block enemy damage for one round.",
                 "scroll": 200,
                 "projectile_offset": (-5, 6)
@@ -971,8 +971,8 @@ class DuploBot(Bot):
                 "target_state": "Target Enemy or Self",
                 "image_path": "assets/bots/duplo_bot/duplo_bot_charge.png",
                 "image": None,
-                "sound_charge": pygame.mixer.Sound("assets/bots/duplo_bot/duplo_bot_charge_charge_sound.mp3"),
-                "sound_attack": pygame.mixer.Sound("assets/bots/duplo_bot/duplo_bot_charge_attack_sound.mp3"),
+                "sound_charge": pygame.mixer.Sound("assets/bots/duplo_bot/duplo_bot_charge_charge_sound.ogg"),
+                "sound_attack": pygame.mixer.Sound("assets/bots/duplo_bot/duplo_bot_charge_attack_sound.ogg"),
                 "description": "Charge or attack. Click on Duplo Bot to charge. Charging doubles the damage. Click on an enemy to attack. The damage will reset to 1 after attacking.",
                 "scroll": 65,
                 "projectile_offset": (26, -28)
@@ -984,7 +984,7 @@ class DuploBot(Bot):
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/duplo_bot/duplo_bot_mark.png",
                 "image": None,
-                "sound": pygame.mixer.Sound("assets/bots/duplo_bot/duplo_bot_mark_sound.mp3"),
+                "sound": pygame.mixer.Sound("assets/bots/duplo_bot/duplo_bot_mark_sound.ogg"),
                 "description": "Shoots a marker at an enemy. After the enemy has been hit multiple times, it will be marked and take double damage from all sources for a round.",
                 "scroll": 195,
                 "projectile_offset": (26, -28)

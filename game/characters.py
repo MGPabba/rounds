@@ -38,12 +38,12 @@ class Character:
         self.shake_x = 0
 
         # sound effects
-        self.damage_sound = pygame.mixer.Sound("assets/characters/take_damage_sound.mp3")
-        self.blocked_sound = pygame.mixer.Sound("assets/characters/blocked_sound.mp3")
-        self.heal_sound = pygame.mixer.Sound("assets/characters/take_heal_sound.mp3")
-        self.fire_sound = pygame.mixer.Sound("assets/characters/apply_fire_sound.mp3")
-        self.ice_sound = pygame.mixer.Sound("assets/characters/apply_ice_sound.mp3")
-        self.mark_sound = pygame.mixer.Sound("assets/characters/apply_mark_sound.mp3")
+        self.damage_sound = pygame.mixer.Sound("assets/characters/take_damage_sound.ogg")
+        self.blocked_sound = pygame.mixer.Sound("assets/characters/blocked_sound.ogg")
+        self.heal_sound = pygame.mixer.Sound("assets/characters/take_heal_sound.ogg")
+        self.fire_sound = pygame.mixer.Sound("assets/characters/apply_fire_sound.ogg")
+        self.ice_sound = pygame.mixer.Sound("assets/characters/apply_ice_sound.ogg")
+        self.mark_sound = pygame.mixer.Sound("assets/characters/apply_mark_sound.ogg")
 
     def damage_calculations(self, target, damage):
         # calculate damage amount based on target block chance

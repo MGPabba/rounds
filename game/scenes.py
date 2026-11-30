@@ -34,10 +34,10 @@ class MainMenuScene():
         self.saved_data = saved_data
 
         # scene music and sound effects
-        pygame.mixer.music.load("assets/main_menu/main_menu_music.mp3")
+        pygame.mixer.music.load("assets/main_menu/main_menu_music.ogg")
         pygame.mixer.music.set_volume(0.5)
         pygame.mixer.music.play(-1)
-        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.mp3")
+        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.ogg")
 
         # scene buttons
         self.story_button = pygame.Rect(500, 335, 200, 80)
@@ -123,12 +123,12 @@ class EndlessModeScene():
         self.saved_data = saved_data
 
         # scene music and sound effects
-        self.music_path = "assets/endless/endless_music.mp3"
+        self.music_path = "assets/endless/endless_music.ogg"
         pygame.mixer.music.load(self.music_path)
         pygame.mixer.music.set_volume(0.5)
         pygame.mixer.music.play(-1)
-        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.mp3")
-        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.mp3")
+        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
+        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.ogg")
 
         # game over buttons
         self.reset_button = pygame.Rect(450, 400, 300, 50)

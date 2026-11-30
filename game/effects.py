@@ -75,7 +75,7 @@ class LinearProjectile(Projectile):
         self.speed_y = self.distance_y / self.distance * self.speed
 
         # sound effects
-        self.nerf_sound = pygame.mixer.Sound("assets/characters/apply_nerf_sound.mp3")
+        self.nerf_sound = pygame.mixer.Sound("assets/characters/apply_nerf_sound.ogg")
     
     def update(self, player_bots, enemy_goons, active_effects):
         # move projectile towards target
@@ -213,7 +213,7 @@ class PercentageProjectile(LinearProjectile):
 
 class ShieldProjectile(Projectile):
     # sound effects
-    get_reduction_shield_sound = pygame.mixer.Sound("assets/characters/get_reduction_shield_sound.mp3")
+    get_reduction_shield_sound = pygame.mixer.Sound("assets/characters/get_reduction_shield_sound.ogg")
 
     def __init__(self, color, source_char, target_char, projectile_offset, amount):
         super().__init__(color, source_char, target_char, projectile_offset, amount)
@@ -313,7 +313,7 @@ class HealProjectile(ArcProjectile):
 
 class BounceProjectile(ArcProjectile):
     # sound effects
-    bounce_sound = pygame.mixer.Sound("assets/bots/rico_bot/rico_bot_bounce_sound.mp3")
+    bounce_sound = pygame.mixer.Sound("assets/bots/rico_bot/rico_bot_bounce_sound.ogg")
 
     def __init__(self, color, source_char, target_char, projectile_offset, amount, source_char_type, reduction, base_amount, bounce_amount, characters_hit):
         super().__init__(color, source_char, target_char, projectile_offset, amount, source_char_type)
@@ -465,7 +465,7 @@ class GlitchyHealProjectile(GlitchyProjectile):
 
 class GlitchyBlockProjectile(GlitchyProjectile):
     # sound effects
-    get_block_sound = pygame.mixer.Sound("assets/characters/get_block_sound.mp3")
+    get_block_sound = pygame.mixer.Sound("assets/characters/get_block_sound.ogg")
 
     def __init__(self, color, source_char, target_char, projectile_offset, amount):
         super().__init__(color, source_char, target_char, projectile_offset, amount)

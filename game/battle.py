@@ -27,7 +27,7 @@ class SystemBox:
         self.cancel_button_rect = pygame.Rect(610, 330, 100, 50)
 
         # sound effects
-        self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.mp3")
+        self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.ogg")
 
     def handle_event(self, event, battle_state, previous_battle_state):
         # dont allow clicks during certain states
@@ -143,7 +143,7 @@ class ActionBox:
         ]
 
         # sound effects
-        self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.mp3")
+        self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.ogg")
 
     def handle_event(self, event, battle_state, active_bot, chosen_action, inspecting_character, lore_scroll, lore_target_scroll):
         if active_bot:
@@ -235,7 +235,7 @@ class LoreBox:
         self.collapse_button_rect = pygame.Rect(1150, 664, 20, 35)
 
         # sound effects
-        self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.mp3")
+        self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.ogg")
 
     def handle_event_scroll(self, event, lore_height, lore_target_scroll):
         # scroll through the lore box if mouse is scrolled over it
@@ -390,7 +390,7 @@ class ShopBox:
         self.shop_button_rect = pygame.Rect(40, 530, 100, 50)
 
         # sound effects
-        self.select_button_sound = pygame.mixer.Sound("assets/endless/select_shop_button_sound.mp3")
+        self.select_button_sound = pygame.mixer.Sound("assets/endless/select_shop_button_sound.ogg")
 
     def handle_event(self, event, all_bots, bot_upgrades, battle_state, previous_battle_state):
         # dont open shop when lore is expanded
@@ -468,7 +468,7 @@ class ShopBox:
 class ShopBar:
     def __init__(self):
         # sound effects
-        self.select_button_sound = pygame.mixer.Sound("assets/endless/select_shop_button_sound.mp3")
+        self.select_button_sound = pygame.mixer.Sound("assets/endless/select_shop_button_sound.ogg")
 
     def handle_event(self, event, all_bots, bot_upgrades, menu_height, menu_target_scroll):
         for i in range(len(all_bots)):
@@ -526,9 +526,9 @@ class ShopMenu:
         self.menu_rect = pygame.Rect(257, 40, 760, 560)
 
         # sound effects
-        self.select_button_sound = pygame.mixer.Sound("assets/endless/select_shop_button_sound.mp3")
-        self.upgrade_action_sound = pygame.mixer.Sound("assets/endless/upgrade_action_sound.mp3")
-        self.unlock_bot_sound = pygame.mixer.Sound("assets/endless/unlock_bot_sound.mp3")
+        self.select_button_sound = pygame.mixer.Sound("assets/endless/select_shop_button_sound.ogg")
+        self.upgrade_action_sound = pygame.mixer.Sound("assets/endless/upgrade_action_sound.ogg")
+        self.unlock_bot_sound = pygame.mixer.Sound("assets/endless/unlock_bot_sound.ogg")
 
     def handle_event_scroll(self, event, battle_state, menu_height, menu_target_scroll):
         if battle_state == "Shop":
@@ -878,7 +878,7 @@ class PlayerZone:
 class EnemyZone:
     def __init__(self):
         # sound effects
-        self.harvest_gears_sound = pygame.mixer.Sound("assets/characters/harvest_gears_sound.mp3")
+        self.harvest_gears_sound = pygame.mixer.Sound("assets/characters/harvest_gears_sound.ogg")
 
     def handle_event(self, event, enemy_slots, enemy_goons, active_effects, battle_state, inspecting_character, lore_scroll, lore_target_scroll, gears):
         # handle valid goon selection or deselection

@@ -230,7 +230,7 @@ class BasicGoon(EndlessGoon):
     dead_image_path = "assets/goons/basic_goon/basic_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/basic_goon/basic_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/basic_goon/basic_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -266,7 +266,7 @@ class TankyGoon(EndlessGoon):
     dead_image_path = "assets/goons/tanky_goon/tanky_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/tanky_goon/tanky_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/tanky_goon/tanky_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -302,7 +302,7 @@ class BounceGoon(EndlessGoon):
     dead_image_path = "assets/goons/bounce_goon/bounce_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/bounce_goon/bounce_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/bounce_goon/bounce_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -340,7 +340,7 @@ class SpitefulGoon(EndlessGoon):
     dead_image_path = "assets/goons/spiteful_goon/spiteful_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/spiteful_goon/spiteful_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/spiteful_goon/spiteful_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -391,7 +391,7 @@ class PowerfulGoon(EndlessGoon):
     dead_image_path = "assets/goons/powerful_goon/powerful_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/powerful_goon/powerful_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/powerful_goon/powerful_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -435,7 +435,7 @@ class PercentageGoon(EndlessGoon):
     dead_image_path = "assets/goons/percentage_goon/percentage_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/percentage_goon/percentage_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/percentage_goon/percentage_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -471,7 +471,7 @@ class RandomGoon(EndlessGoon):
     dead_image_path = "assets/goons/random_goon/random_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/random_goon/random_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/random_goon/random_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -509,8 +509,8 @@ class ChargeGoon(EndlessGoon):
     dead_image_path = "assets/goons/charge_goon/charge_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/charge_goon/charge_goon_attack_sound.mp3")
-    charge_sound = pygame.mixer.Sound("assets/goons/charge_goon/charge_goon_charge_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/charge_goon/charge_goon_attack_sound.ogg")
+    charge_sound = pygame.mixer.Sound("assets/goons/charge_goon/charge_goon_charge_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -566,7 +566,7 @@ class FireGoon(EndlessGoon):
     dead_image_path = "assets/goons/fire_goon/fire_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/fire_goon/fire_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/fire_goon/fire_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -601,7 +601,7 @@ class IceGoon(EndlessGoon):
     dead_image_path = "assets/goons/ice_goon/ice_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/ice_goon/ice_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/ice_goon/ice_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -635,7 +635,7 @@ class MarkGoon(EndlessGoon):
     dead_image_path = "assets/goons/mark_goon/mark_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/mark_goon/mark_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/mark_goon/mark_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -669,7 +669,7 @@ class NerfGoon(EndlessGoon):
     dead_image_path = "assets/goons/nerf_goon/nerf_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/nerf_goon/nerf_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/nerf_goon/nerf_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -706,7 +706,7 @@ class ReductionGoon(EndlessGoon):
     dead_image_path = "assets/goons/reduction_goon/reduction_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/reduction_goon/reduction_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/reduction_goon/reduction_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -741,7 +741,7 @@ class BlockGoon(EndlessGoon):
     dead_image_path = "assets/goons/block_goon/block_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/block_goon/block_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/block_goon/block_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -776,7 +776,7 @@ class HealingGoon(EndlessGoon):
     dead_image_path = "assets/goons/healing_goon/healing_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/healing_goon/healing_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/healing_goon/healing_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -812,7 +812,7 @@ class HealtonGoon(EndlessGoon):
     dead_image_path = "assets/goons/healton_goon/healton_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/healton_goon/healton_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/healton_goon/healton_goon_sound.ogg")
 
     def __init__(self, x, y, slot_id, quantumized):
         super().__init__(x, y, slot_id, quantumized)
@@ -854,7 +854,7 @@ class DummyGoon(Goon):
     dead_image_path = "assets/goons/dummy_goon/dummy_goon_dead.png"
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/dummy_goon/dummy_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/dummy_goon/dummy_goon_sound.ogg")
 
     def __init__(self, x, y):
         super().__init__(x, y)
@@ -892,7 +892,7 @@ class PatrollingGoon(Goon):
     mini_image = None
 
     # sound effects
-    attack_sound = pygame.mixer.Sound("assets/goons/patrolling_goon/patrolling_goon_sound.mp3")
+    attack_sound = pygame.mixer.Sound("assets/goons/patrolling_goon/patrolling_goon_sound.ogg")
 
     def __init__(self, x, y):
         super().__init__(x, y)
