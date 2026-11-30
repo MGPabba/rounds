@@ -15,9 +15,6 @@ from .effects import FloatingText
 
 class SystemBox:
     def __init__(self):
-        # variable to track which button was clicked
-        self.popup = None
-
         # system box button rectangles
         self.reset_box_rect = pygame.Rect(20, 620, 60, 45)
         self.return_box_rect = pygame.Rect(20, 665, 60, 45)
@@ -28,6 +25,9 @@ class SystemBox:
 
         # sound effects
         self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.ogg")
+
+        # variable to track which button was clicked
+        self.popup = None
 
     def handle_event(self, event, battle_state, previous_battle_state):
         # dont allow clicks during certain states
@@ -237,6 +237,9 @@ class LoreBox:
         # sound effects
         self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.ogg")
 
+        # cache for lore text surfaces
+        self.lore_cache = {}
+
     def handle_event_scroll(self, event, lore_height, lore_target_scroll):
         # scroll through the lore box if mouse is scrolled over it
         mouse_pos = pygame.mouse.get_pos()
@@ -280,36 +283,49 @@ class LoreBox:
             lore_scroll = lore_target_scroll
         return lore_scroll
 
-    def draw(self, screen, fonts, text_cache, battle_state, inspecting_character, lore_height, lore_scroll):
+    def draw(self, screen, fonts, text_cache, battle_state, inspecting_character, lore_scroll):
         # get lore text based on inspecting character
         lore = []
         if inspecting_character:
             inspecting_character.lore_text(fonts, lore)
 
-        # calculate lore height
-        lore_height = 0
-        for line, type in lore:
-            if line.startswith("Action:"):
-                lore_height += 15
-            if type == "normal":
-                lore_height += 25
-            elif type == "less":
-                lore_height += 20
+        # create a key for the lore text to use for caching
+        lore_key = tuple(lore)
 
-        # create a surface for the lore text with see through background
-        lore_canvas = pygame.Surface((580, max(1, lore_height)), pygame.SRCALPHA)
+        # check if the lore text is already cached
+        if lore_key in self.lore_cache:
+            lore_canvas, lore_height = self.lore_cache[lore_key]
 
-        # draw lore text into the lore canvas
-        y_offset = 5
-        for line, type in lore:
-            if line.startswith("Action:"):
-                y_offset += 15
-            lore_text = render_text(fonts, text_cache, 24, line, (255, 255, 255))
-            lore_canvas.blit(lore_text, (0, y_offset))
-            if type == "normal":
-                y_offset += 25
-            elif type == "less":
-                y_offset += 20
+        # create a new lore canvas if not cached
+        else:
+
+            # calculate lore height
+            lore_height = 0
+            for line, type in lore:
+                if line.startswith("Action:"):
+                    lore_height += 15
+                if type == "normal":
+                    lore_height += 25
+                elif type == "less":
+                    lore_height += 20
+
+            # create a surface for the lore text with see through background
+            lore_canvas = pygame.Surface((580, max(1, lore_height)), pygame.SRCALPHA)
+
+            # draw lore text into the lore canvas
+            y_offset = 5
+            for line, type in lore:
+                if line.startswith("Action:"):
+                    y_offset += 15
+                lore_text = render_text(fonts, text_cache, 24, line, (255, 255, 255))
+                lore_canvas.blit(lore_text, (0, y_offset))
+                if type == "normal":
+                    y_offset += 25
+                elif type == "less":
+                    y_offset += 20
+
+            # store the lore canvas and height in the cache
+            self.lore_cache[lore_key] = (lore_canvas, lore_height)
 
         # get box color based on inspecting character
         if inspecting_character:

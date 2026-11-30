@@ -723,7 +723,7 @@ class EndlessModeScene():
         # draw bottom boxes
         self.system_box.draw(screen, self.fonts, self.font_cache, self.text_cache, self.battle_state, self.active_bot)
         self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
-        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_height, self.lore_scroll)
+        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_scroll)
 
         # draw all active effects
         for effect in self.active_effects:
@@ -1088,7 +1088,7 @@ class BattleScene():
 
         # draw bottom boxes
         self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
-        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_height, self.lore_scroll)
+        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_scroll)
 
         # draw all active effects
         for effect in self.active_effects:
@@ -1444,7 +1444,7 @@ class TutorialBattleScene(BattleScene):
 
             # draw lore box after its introduced
             if self.current_step >= 6:
-                self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_height, self.lore_scroll, self.rounds)
+                self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_scroll)
 
         # draw the sciengineer image
         screen.blit(self.sciengineer_image, (400, 80))
