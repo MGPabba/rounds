@@ -496,6 +496,8 @@ class ShopBar:
                 for j in range(i):
                     if all_bots[j]["unlocked"]:
                         jump_y += len(bot_upgrades[all_bots[j]["bot"].name]) * 90 + 100
+                        if all_bots[j]["bot"].name == "Gun Bot" and not all_bots[j]["bot"].actions[0]["aiming_unlocked"]:
+                            jump_y -= 270
                     else:
                         jump_y += 90
                 menu_target_scroll = min(menu_height - 560, jump_y)
@@ -576,6 +578,10 @@ class ShopMenu:
                 menu_y += 100
                 for upgrade in bot_upgrades[bot["bot"].name]:
 
+                    # skip gun bot aiming upgrades if aiming is not unlocked yet
+                    if upgrade["stat"] in ["extra_damage", "marker_speed", "extra_highest_damage_zone"] and not bot["bot"].actions[0]["aiming_unlocked"]:
+                        continue
+
                     # upgrade button rectangle
                     upgrade_button_rect = pygame.Rect(590, menu_y + 20, 150, 50)
                     menu_y += 90
@@ -587,6 +593,10 @@ class ShopMenu:
                             i = upgrade["action_number"]
                             bot["bot"].actions[i][upgrade["stat"]] = upgrade["amount"][upgrade["level"]]
                             self.upgrade_action_sound.play()
+
+                            # if the upgrade is for extra highest damage zone, reset gun bot aiming
+                            if upgrade["stat"] == "extra_highest_damage_zone":
+                                bot["bot"].reset_gun_aiming()
 
                             # if the upgrade is for barrage, check if barrage can be used with the new charge needed value
                             if upgrade["stat"] == "barrage_charge_needed" and bot["bot"].actions[i]["barrage_charge"] >= bot["bot"].actions[i]["barrage_charge_needed"] and bot["bot"].actions[i]["used"]:
@@ -687,6 +697,8 @@ class ShopMenu:
             for bot in all_bots:
                 if bot["unlocked"]:
                     menu_height += len(bot_upgrades[bot["bot"].name]) * 90 + 100
+                    if bot["bot"].name == "Gun Bot" and not bot["bot"].actions[0]["aiming_unlocked"]:
+                        menu_height -= 270
                 else:
                     menu_height += 90
 
@@ -724,6 +736,10 @@ class ShopMenu:
 
                     # draw each upgrade row
                     for upgrade in bot_upgrades[bot["bot"].name]:
+
+                        # skip gun bot aiming upgrades if aiming is not unlocked yet
+                        if upgrade["stat"] in ["extra_damage", "marker_speed", "extra_highest_damage_zone"] and not bot["bot"].actions[0]["aiming_unlocked"]:
+                            continue
 
                         # draw upgrade action name
                         self.draw_text(menu_canvas, font_cache, text_cache, upgrade["action"], 180, (255, 255, 255), 95, menu_y + 46)

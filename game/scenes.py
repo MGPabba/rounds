@@ -180,6 +180,39 @@ class EndlessModeScene():
                     "confirm": False
                 },
                 {
+                    "action": "Left Gun",
+                    "action_number": 0,
+                    "stat": "extra_damage",
+                    "level": 0,
+                    "buff_desc_1": "+1 damage to all zones",
+                    "buff_desc_2": ["Damage: +0 -> +1", "Damage: +1 -> +2", "Damage: +2 -> +3", "Damage: +3 -> +4", "Damage: +4 -> +5"],
+                    "amount": [1, 2, 3, 4, 5],
+                    "cost": [20, 40, 60, 80, 100],
+                    "confirm": False
+                },
+                {
+                    "action": "Left Gun",
+                    "action_number": 0,
+                    "stat": "marker_speed",
+                    "level": 0,
+                    "buff_desc_1": "-1 marker speed",
+                    "buff_desc_2": ["Speed: 10 -> 9", "Speed: 9 -> 8", "Speed: 8 -> 7", "Speed: 7 -> 6", "Speed: 6 -> 5"],
+                    "amount": [9, 8, 7, 6, 5],
+                    "cost": [20, 40, 60, 80, 100],
+                    "confirm": False
+                },
+                {
+                    "action": "Left Gun",
+                    "action_number": 0,
+                    "stat": "extra_highest_damage_zone",
+                    "level": 0,
+                    "buff_desc_1": "+5 highest damage zone",
+                    "buff_desc_2": ["Height: +0 -> +5", "Height: +5 -> +10", "Height: +10 -> +15", "Height: +15 -> +20"],
+                    "amount": [5, 10, 15, 20],
+                    "cost": [25, 50, 75, 100],
+                    "confirm": False
+                },
+                {
                     "action": "Right Gun",
                     "action_number": 1,
                     "stat": "damage",

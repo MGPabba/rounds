@@ -229,11 +229,13 @@ class GunBot(StoryBot):
             {
                 "name": "Left Gun",
                 "damage": 1,
+                "extra_damage": 0,
                 "aiming_unlocked": False,
                 "marker_pos": 40,
                 "marker_direction": "Down",
                 "marker_speed": 10,
                 "zones": [],
+                "extra_highest_damage_zone": 0,
                 "used": False,
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/gun_bot/gun_bot_left_gun.png",
@@ -265,7 +267,7 @@ class GunBot(StoryBot):
             if self.actions[0]["aiming_unlocked"]:
                 for zone in self.actions[0]["zones"]:
                     if zone["position"] <= self.actions[0]["marker_pos"] < zone["position"] + zone["height"]:
-                        self.actions[0]["damage"] = zone["damage"]
+                        self.actions[0]["damage"] = zone["damage"] + self.actions[0]["extra_damage"]
                         break
                 active_effects.append(FloatingText((50, 100, 255), 50, self.actions[0]["marker_pos"], f"{self.actions[0]['damage']}"))
 
@@ -281,7 +283,11 @@ class GunBot(StoryBot):
     def lore_stats_text(self, lore, action):
         # add action stats to lore text
         if action["name"] == "Left Gun":
-            lore.append((f"Damage: {action['damage']}", "normal"))
+            if action["aiming_unlocked"]:
+                lore.append((f"Damage: {1 + action['extra_damage']} - {5 + action['extra_damage']}", "normal"))
+                lore.append((f"Marker Speed: {action['marker_speed']}", "normal"))
+            else:
+                lore.append((f"Damage: {action['damage']}", "normal"))
         elif action["name"] == "Right Gun":
             lore.append((f"Damage: {action['damage']}", "normal"))
 
@@ -292,13 +298,13 @@ class GunBot(StoryBot):
         self.actions[0]["marker_direction"] = "Down"
         self.actions[0]["zones"] = []
 
-        # randomize the position and height of the 5 damage zone
-        five_height = random.randint(10, 20)
-        five_position = random.randint(60, 350)
+        # randomize the position and height of the highest damage zone
+        highest_height = random.randint(10 + self.actions[0]['extra_highest_damage_zone'], 20 + self.actions[0]['extra_highest_damage_zone'])
+        highest_position = random.randint(60, 350)
         self.actions[0]["zones"] = [{
             "damage": 5,
-            "position": five_position,
-            "height": five_height
+            "position": highest_position,
+            "height": highest_height
         }]
 
         # create a random damage sequence
@@ -317,7 +323,7 @@ class GunBot(StoryBot):
             zone_heights.append(height)
 
         # create the damage zones above the 5 damage zone
-        above_zone_y = five_position
+        above_zone_y = highest_position
         for i, damage in enumerate(damage_sequence):
             zone_height = zone_heights[i]
             zone_position = max(40, above_zone_y - zone_height)
@@ -352,7 +358,7 @@ class GunBot(StoryBot):
                 })
 
         # create the damage zones below the 5 damage zone
-        below_zone_y = five_position + five_height
+        below_zone_y = highest_position + highest_height
         for i, damage in enumerate(damage_sequence):
             zone_height = zone_heights[i]
             zone_position = below_zone_y
@@ -422,7 +428,7 @@ class GunBot(StoryBot):
             # draw each damage zone
             for zone in self.actions[0]["zones"]:
                 pygame.draw.rect(screen, zone_colors[zone["damage"]], (40, zone["position"], 50, zone["height"]))
-                zone_text = dynamic_text(font_cache, text_cache, f"{zone['damage']}", 50, zone["height"], (255, 255, 255))
+                zone_text = dynamic_text(font_cache, text_cache, f"{zone['damage'] + self.actions[0]['extra_damage']}", 50, zone["height"], (255, 255, 255))
                 zone_text_rect = zone_text.get_rect(center=(100, (zone["position"] + zone["height"] // 2) + 1))
                 screen.blit(zone_text, zone_text_rect)
             pygame.draw.rect(screen, (255, 255, 255), (40, 40, 50, 373), 1)
