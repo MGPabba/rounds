@@ -939,6 +939,8 @@ class EnemyZone:
                     # harvest gears from dead goons
                     if goon.quantumized:
                         goon.gears_reward *= 2
+                    if goon.marked_gears:
+                        goon.gears_reward *= 2
                     gears += goon.gears_reward
                     active_effects.append(FloatingText((100, 100, 100), goon.rect.left, goon.rect.centery, f"+{goon.gears_reward} gears"))
                     self.harvest_gears_sound.play()
@@ -981,6 +983,8 @@ class EnemyZone:
 
                         # harvest gears from dead goons
                         if goon.quantumized:
+                            goon.gears_reward *= 2
+                        if goon.marked_gears:
                             goon.gears_reward *= 2
                         gears += goon.gears_reward
                         active_effects.append(FloatingText((100, 100, 100), goon.rect.left, goon.rect.centery, f"+{goon.gears_reward} gears"))

@@ -486,7 +486,7 @@ class HealerBot(StoryBot):
         # perform action on target character based on which action is chosen
         if chosen_action == "Heal":
             target_char.real_health += self.actions[0]["heal"]
-            active_effects.append(HealProjectile((0, 255, 0), self, target_char, self.actions[0]["projectile_offset"], self.actions[0]["heal"], "Bot"))
+            active_effects.append(HealProjectile((0, 255, 0), self, target_char, self.actions[0]["projectile_offset"], self.actions[0]["heal"], "Bot", False))
             self.actions[0]["sound"].play()
 
     def lore_stats_text(self, lore, action):
@@ -532,6 +532,7 @@ class RicoBot(Bot):
             {
                 "name": "Heal",
                 "heal": 1,
+                "cleanse_unlocked": False,
                 "used": False,
                 "target_state": "Target Bot",
                 "image_path": "assets/bots/rico_bot/rico_bot_heal.png",
@@ -560,7 +561,7 @@ class RicoBot(Bot):
         # perform action on target character based on which action is chosen
         if chosen_action == "Heal":
             target_char.real_health += self.actions[0]["heal"]
-            active_effects.append(HealProjectile((0, 255, 0), self, target_char, self.actions[0]["projectile_offset"], self.actions[0]["heal"], "Bot"))
+            active_effects.append(HealProjectile((0, 255, 0), self, target_char, self.actions[0]["projectile_offset"], self.actions[0]["heal"], "Bot", self.actions[0]["cleanse_unlocked"]))
             self.actions[0]["sound"].play()
         elif chosen_action == "Bounce":
             damage, reduction = self.damage_calculations(target_char, self.actions[1]["damage"])
@@ -571,6 +572,9 @@ class RicoBot(Bot):
         # add action stats to lore text
         if action["name"] == "Heal":
             lore.append((f"Heal: {action['heal']}", "normal"))
+            if action["cleanse_unlocked"]:
+                lore.append(("Cleanse is unlocked, healing ball now also removes all negative", "less"))
+                lore.append(("effects.", "normal"))
         elif action["name"] == "Bounce":
             lore.append((f"Bounces: {action['bounce_amount']}", "normal"))
             lore.append((f"Damage: {action['damage']}", "normal"))
@@ -986,6 +990,7 @@ class DuploBot(Bot):
             {
                 "name": "Mark",
                 "mark_hits_needed": 2,
+                "double_gears_unlocked": False,
                 "used": False,
                 "target_state": "Target Enemy",
                 "image_path": "assets/bots/duplo_bot/duplo_bot_mark.png",
@@ -1029,3 +1034,5 @@ class DuploBot(Bot):
             lore.append((f"Damage: {action['damage']}", "normal"))
         elif action["name"] == "Mark":
             lore.append((f"Mark Hits Needed: {action['mark_hits_needed']}", "normal"))
+            if action["double_gears_unlocked"]:
+                lore.append(("Double Gears is unlocked, marked goons will drop double gears.", "normal"))

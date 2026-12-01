@@ -24,6 +24,7 @@ class Character:
         self.frozen_rounds = 0
         self.mark_hits = 0
         self.marked_rounds = 0
+        self.marked_gears = False
         self.nerf = 0
         self.nerf_rounds = 0
         self.block = 0
@@ -81,11 +82,17 @@ class Character:
 
     def take_damage(self, player_bots, enemy_goons, active_effects, damage, reduction):
         # reduce health
-        self.visual_health -= damage
-        if self.visual_health < 0:
-            self.visual_health = 0
         if self.real_health < 0:
             self.real_health = 0
+        self.visual_health -= damage
+        if self.visual_health <= 0:
+            self.visual_health = 0
+
+            # if character dies while being marked, the gears reward is doubled
+            if self.marked_rounds > 0:
+                for bot in player_bots:
+                    if bot.name == "Duplo Bot" and bot.actions[1]["double_gears_unlocked"]:
+                        self.marked_gears = True
 
         # text animation
         if damage == 0:
@@ -259,3 +266,8 @@ class Character:
             if self.nerf_rounds > 0:
                 nerf_text = render_text(fonts, text_cache, 24, "N", (255, 0, 0))
                 screen.blit(nerf_text, (self.rect.x - 16, self.rect.y))
+
+        # draw "M" if having marked gears reward
+        if self.marked_gears:
+            mark_text = render_text(fonts, text_cache, 24, "M", (255, 255, 200))
+            screen.blit(mark_text, (self.rect.x - 16, self.rect.y - 20))

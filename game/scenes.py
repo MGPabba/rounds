@@ -237,6 +237,17 @@ class EndlessModeScene():
                     "confirm": False
                 },
                 {
+                    "action": "Heal",
+                    "action_number": 0,
+                    "stat": "cleanse_unlocked",
+                    "level": 0,
+                    "buff_desc_1": "Unlock Cleanse",
+                    "buff_desc_2": ["Locked -> Unlocked"],
+                    "amount": [True],
+                    "cost": [100],
+                    "confirm": False
+                },
+                {
                     "action": "Bounce",
                     "action_number": 1,
                     "stat": "damage",
@@ -398,6 +409,17 @@ class EndlessModeScene():
                     "buff_desc_2": ["Hits Needed: 2 -> 1"],
                     "amount": [1],
                     "cost": [50],
+                    "confirm": False
+                },
+                {
+                    "action": "Mark",
+                    "action_number": 1,
+                    "stat": "double_gears_unlocked",
+                    "level": 0,
+                    "buff_desc_1": "Unlock Double Gears",
+                    "buff_desc_2": ["Locked -> Unlocked"],
+                    "amount": [True],
+                    "cost": [100],
                     "confirm": False
                 }
             ]

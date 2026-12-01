@@ -790,7 +790,7 @@ class HealingGoon(EndlessGoon):
     def perform_attack(self, active_effects, target):
         # perform action on target character
         target.real_health += self.heal
-        active_effects.append(HealProjectile((255, 0, 0), self, target, self.projectile_offset, self.heal, "Goon"))
+        active_effects.append(HealProjectile((255, 0, 0), self, target, self.projectile_offset, self.heal, "Goon", False))
         self.attack_sound.play()
 
     def lore_text(self, fonts, lore):

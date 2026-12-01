@@ -281,8 +281,11 @@ class ArcProjectile(Projectile):
         pygame.draw.circle(screen, self.color, (int(self.x), int(self.y)), 5)
 
 class HealProjectile(ArcProjectile):
-    def __init__(self, color, source_char, target_char, projectile_offset, amount, source_char_type):
+    def __init__(self, color, source_char, target_char, projectile_offset, amount, source_char_type, cleanse_unlocked):
         super().__init__(color, source_char, target_char, projectile_offset, amount, source_char_type)
+
+        # heal projectile specific info
+        self.cleanse_unlocked = cleanse_unlocked
 
     def update(self, active_effects):
         # move projectile in an arc towards target
@@ -310,6 +313,22 @@ class HealProjectile(ArcProjectile):
         if self.current_frame >= self.frames:
             self.active = False
             self.target_char.take_heal(active_effects, self.amount)
+
+            # cleanse all negative effects on target if cleanse is unlocked
+            if self.cleanse_unlocked:
+
+                # if the target is frozen, unfreeze it
+                if self.target_char.frozen_rounds > 0:
+                    self.target_char.acted = False
+
+                # reset all negative effects on target
+                self.target_char.fire_rounds = 0
+                self.target_char.ice_hits = 0
+                self.target_char.frozen_rounds = 0
+                self.target_char.mark_hits = 0
+                self.target_char.marked_rounds = 0
+                self.target_char.nerf = 0
+                self.target_char.nerf_rounds = 0
 
 class BounceProjectile(ArcProjectile):
     def __init__(self, color, source_char, target_char, projectile_offset, amount, source_char_type, reduction, base_amount, bounce_amount, characters_hit):
