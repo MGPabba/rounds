@@ -318,7 +318,7 @@ class HealProjectile(ArcProjectile):
             if self.cleanse_unlocked:
 
                 # if the target is frozen, unfreeze it
-                if self.target_char.frozen_rounds > 0:
+                if self.target_char.frozen_rounds > 0 and (not self.target_char.actions[0]["used"] or (len(self.target_char.actions) > 1 and not self.target_char.actions[1]["used"])):
                     self.target_char.acted = False
 
                 # reset all negative effects on target

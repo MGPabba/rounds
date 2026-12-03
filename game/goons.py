@@ -256,7 +256,7 @@ class BasicGoon(EndlessGoon):
 class TankyGoon(EndlessGoon):
     # tanky goon info
     name = "Tanky Goon"
-    description = "A tanky enemy goon that has more health than a basic goon."
+    description = "A tanky enemy goon that has more health than others."
     target = "Bot"
     projectile_offset = (-40, -40)
 

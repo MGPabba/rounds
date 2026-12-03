@@ -155,6 +155,7 @@ class Character:
         if self.ice_hits >= ice_hits_needed:
             if self.character_type == "Bot":
                 self.frozen_rounds = 2
+                self.acted = True
             elif self.character_type == "Goon":
                 self.frozen_rounds = 1
             self.ice_hits = 0

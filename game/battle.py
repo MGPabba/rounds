@@ -175,12 +175,15 @@ class ActionBox:
                 else:
                     chosen_action = action["name"]
                     battle_state = action["target_state"]
-                    lore_target_scroll = action["scroll"]
+                    if active_bot.name == "Gun Bot" and chosen_action == "Right Gun" and active_bot.actions[0]["aiming_unlocked"]:
+                        lore_target_scroll = action["aiming_scroll"]
+                    else:
+                        lore_target_scroll = action["scroll"]
 
                     # if inspecting something else, switch inspecting to active bot when action is chosen
                     if inspecting_character != active_bot:
                         inspecting_character = active_bot
-                        lore_scroll = action["scroll"]
+                        lore_scroll = lore_target_scroll
 
         return battle_state, chosen_action, inspecting_character, lore_scroll, lore_target_scroll
 
@@ -961,8 +964,8 @@ class EnemyZone:
                 alive_goons += 1
 
         # determine how many goons to spawn based on the round
-        possible_spawns = min(6, math.ceil(rounds / 10))
-        max_enemies = min(9, (rounds // 5) + 3)
+        possible_spawns = min(6, math.ceil(rounds / 20))
+        max_enemies = min(9, (rounds // 10) + 3)
         actual_spawns = min(possible_spawns, max_enemies - alive_goons)
 
         # determine which goons are available to spawn based on the round
@@ -1011,7 +1014,7 @@ class EnemyZone:
             y_offset = random.randint(40, 100)
 
             # randomly determine if quantumized
-            if rounds >= 20:
+            if rounds >= 30:
                 quantumization = random.choice([True, False])
             else:
                 quantumization = False
@@ -1025,12 +1028,13 @@ class EnemyZone:
             enemy_goons.append(new_goon)
 
             # increase goon health based on the round
-            if rounds >= 20:
-                new_goon.real_health *= 2
-                new_goon.visual_health *= 2
             if rounds >= 50:
                 new_goon.real_health *= 2
                 new_goon.visual_health *= 2
+            elif rounds >= 10:
+                extra_health = random.randint(1, 5)
+                new_goon.real_health += extra_health
+                new_goon.visual_health += extra_health
         
         return gears
 
@@ -1071,13 +1075,7 @@ class Execution:
                 active_bot = None
                 chosen_action = None
                 inspecting_character = None
-
-                # check if all bots finished their actions
-                battle_state = "Player Turn Over"
-                for bot in player_bots:
-                    if bot.real_health > 0 and not bot.acted:
-                        battle_state = "Player Turn"
-                        break
+                battle_state = "Player Turn"
                 break
 
         return battle_state, active_bot, chosen_action, inspecting_character
@@ -1113,13 +1111,7 @@ class Execution:
             active_bot = None
             chosen_action = None
             inspecting_character = None
-
-            # check if all bots finished their actions
-            battle_state = "Player Turn Over"
-            for bot in player_bots:
-                if bot.real_health > 0 and not bot.acted:
-                    battle_state = "Player Turn"
-                    break
+            battle_state = "Player Turn"
 
         return battle_state, active_bot, chosen_action, inspecting_character
 

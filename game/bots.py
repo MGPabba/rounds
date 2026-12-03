@@ -255,6 +255,7 @@ class GunBot(StoryBot):
                 "sound": pygame.mixer.Sound("assets/bots/gun_bot/gun_bot_right_gun_sound.ogg"),
                 "description": "A basic attack that fires at an enemy.",
                 "scroll": 155,
+                "aiming_scroll": 220,
                 "projectile_offset": (35, -18)
             }
         ]

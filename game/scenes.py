@@ -158,11 +158,11 @@ class EndlessModeScene():
         self.all_bots = [
             {"bot": self.gun_bot,        "cost": 0,  "round": 1, "confirm": False, "unlocked": True},
             {"bot": self.rico_bot,       "cost": 0,  "round": 1, "confirm": False, "unlocked": True},
-            {"bot": self.mod_bot,        "cost": 10, "round": 3, "confirm": False, "unlocked": False},
-            {"bot": self.elemental_bot,  "cost": 20, "round": 4, "confirm": False, "unlocked": False},
-            {"bot": self.lazer_bot,      "cost": 30, "round": 5, "confirm": False, "unlocked": False},
-            {"bot": self.chaos_bot,      "cost": 40, "round": 6, "confirm": False, "unlocked": False},
-            {"bot": self.duplo_bot,      "cost": 50, "round": 7, "confirm": False, "unlocked": False}
+            {"bot": self.mod_bot,        "cost": 10, "round": 6, "confirm": False, "unlocked": False},
+            {"bot": self.lazer_bot,      "cost": 20, "round": 11, "confirm": False, "unlocked": False},
+            {"bot": self.chaos_bot,      "cost": 30, "round": 21, "confirm": False, "unlocked": False},
+            {"bot": self.elemental_bot,  "cost": 40, "round": 31, "confirm": False, "unlocked": False},
+            {"bot": self.duplo_bot,      "cost": 50, "round": 41, "confirm": False, "unlocked": False}
         ]
 
         # all bot upgrades and their costs
@@ -176,7 +176,7 @@ class EndlessModeScene():
                     "buff_desc_1": "Unlock Aiming",
                     "buff_desc_2": ["Locked -> Unlocked"],
                     "amount": [True],
-                    "cost": [100],
+                    "cost": [25],
                     "confirm": False
                 },
                 {
@@ -187,7 +187,7 @@ class EndlessModeScene():
                     "buff_desc_1": "+1 damage to all zones",
                     "buff_desc_2": ["Damage: +0 -> +1", "Damage: +1 -> +2", "Damage: +2 -> +3", "Damage: +3 -> +4", "Damage: +4 -> +5"],
                     "amount": [1, 2, 3, 4, 5],
-                    "cost": [20, 40, 60, 80, 100],
+                    "cost": [15, 30, 45, 60, 75],
                     "confirm": False
                 },
                 {
@@ -198,7 +198,7 @@ class EndlessModeScene():
                     "buff_desc_1": "-1 marker speed",
                     "buff_desc_2": ["Speed: 10 -> 9", "Speed: 9 -> 8", "Speed: 8 -> 7", "Speed: 7 -> 6", "Speed: 6 -> 5"],
                     "amount": [9, 8, 7, 6, 5],
-                    "cost": [20, 40, 60, 80, 100],
+                    "cost": [15, 30, 45, 60, 75],
                     "confirm": False
                 },
                 {
@@ -244,7 +244,7 @@ class EndlessModeScene():
                     "buff_desc_1": "Unlock Cleanse",
                     "buff_desc_2": ["Locked -> Unlocked"],
                     "amount": [True],
-                    "cost": [100],
+                    "cost": [50],
                     "confirm": False
                 },
                 {
@@ -255,7 +255,7 @@ class EndlessModeScene():
                     "buff_desc_1": "+1 damage",
                     "buff_desc_2": ["Damage: 1 -> 2", "Damage: 2 -> 3", "Damage: 3 -> 4", "Damage: 4 -> 5"],
                     "amount": [2, 3, 4, 5],
-                    "cost": [5, 10, 15, 20],
+                    "cost": [10, 20, 35, 50],
                     "confirm": False
                 },
                 {
@@ -266,7 +266,7 @@ class EndlessModeScene():
                     "buff_desc_1": "+1 bounce",
                     "buff_desc_2": ["Bounces: 2 -> 3", "Bounces: 3 -> 4", "Bounces: 4 -> 5", "Bounces: 5 -> 6"],
                     "amount": [3, 4, 5, 6],
-                    "cost": [10, 25, 40, 55],
+                    "cost": [10, 20, 35, 50],
                     "confirm": False
                 }
             ],
@@ -279,7 +279,7 @@ class EndlessModeScene():
                     "buff_desc_1": "+10% damage",
                     "buff_desc_2": ["Damage: 10% -> 20%", "Damage: 20% -> 30%", "Damage: 30% -> 40%", "Damage: 40% -> 50%"],
                     "amount": [0.2, 0.3, 0.4, 0.5],
-                    "cost": [20, 30, 40, 50],
+                    "cost": [5, 10, 25, 50],
                     "confirm": False
                 },
                 {
@@ -290,7 +290,77 @@ class EndlessModeScene():
                     "buff_desc_1": "+10% reduction",
                     "buff_desc_2": ["Reduction: 10% -> 20%", "Reduction: 20% -> 30%", "Reduction: 30% -> 40%", "Reduction: 40% -> 50%"],
                     "amount": [0.8, 0.7, 0.6, 0.5],
+                    "cost": [5, 10, 15, 20],
+                    "confirm": False
+                }
+            ],
+            "Lazer Bot": [
+                {
+                    "action": "Pierce",
+                    "action_number": 0,
+                    "stat": "damage",
+                    "level": 0,
+                    "buff_desc_1": "+1 damage",
+                    "buff_desc_2": ["Damage: 1 -> 2", "Damage: 2 -> 3", "Damage: 3 -> 4", "Damage: 4 -> 5"],
+                    "amount": [2, 3, 4, 5],
                     "cost": [20, 30, 40, 50],
+                    "confirm": False
+                },
+                {
+                    "action": "Barrage",
+                    "action_number": 1,
+                    "stat": "damage",
+                    "level": 0,
+                    "buff_desc_1": "+1 damage",
+                    "buff_desc_2": ["Damage: 1 -> 2", "Damage: 2 -> 3", "Damage: 3 -> 4", "Damage: 4 -> 5"],
+                    "amount": [2, 3, 4, 5],
+                    "cost": [20, 30, 40, 50],
+                    "confirm": False
+                },
+                {
+                    "action": "Barrage",
+                    "action_number": 1,
+                    "stat": "barrage_charge_needed",
+                    "level": 0,
+                    "buff_desc_1": "-5 barrage charge",
+                    "buff_desc_2": ["Charge Needed: 20 -> 15", "Charge Needed: 15 -> 10", "Charge Needed: 10 -> 5"],
+                    "amount": [15, 10, 5],
+                    "cost": [10, 30, 50],
+                    "confirm": False
+                }
+            ],
+            "Chaos Bot": [
+                {
+                    "action": "Random",
+                    "action_number": 0,
+                    "stat": "min_power",
+                    "level": 0,
+                    "buff_desc_1": "+1 min power",
+                    "buff_desc_2": ["Min Power: 1 -> 2", "Min Power: 2 -> 3", "Min Power: 3 -> 4", "Min Power: 4 -> 5"],
+                    "amount": [2, 3, 4, 5],
+                    "cost": [20, 30, 40, 50],
+                    "confirm": False
+                },
+                {
+                    "action": "Random",
+                    "action_number": 0,
+                    "stat": "max_power",
+                    "level": 0,
+                    "buff_desc_1": "+1 max power",
+                    "buff_desc_2": ["Max Power: 5 -> 6", "Max Power: 6 -> 7", "Max Power: 7 -> 8", "Max Power: 8 -> 9", "Max Power: 9 -> 10"],
+                    "amount": [6, 7, 8, 9, 10],
+                    "cost": [20, 30, 40, 50, 60],
+                    "confirm": False
+                },
+                {
+                    "action": "Barrier",
+                    "action_number": 1,
+                    "stat": "block",
+                    "level": 0,
+                    "buff_desc_1": "+10% block",
+                    "buff_desc_2": ["Block: 10% -> 20%", "Block: 20% -> 30%", "Block: 30% -> 40%", "Block: 40% -> 50%"],
+                    "amount": [20, 30, 40, 50],
+                    "cost": [5, 10, 15, 20],
                     "confirm": False
                 }
             ],
@@ -325,77 +395,7 @@ class EndlessModeScene():
                     "buff_desc_1": "-1 freeze hit needed",
                     "buff_desc_2": ["Hits Needed: 3 -> 2", "Hits Needed: 2 -> 1"],
                     "amount": [2, 1],
-                    "cost": [25, 50],
-                    "confirm": False
-                }
-            ],
-            "Lazer Bot": [
-                {
-                    "action": "Pierce",
-                    "action_number": 0,
-                    "stat": "damage",
-                    "level": 0,
-                    "buff_desc_1": "+1 damage",
-                    "buff_desc_2": ["Damage: 1 -> 2", "Damage: 2 -> 3", "Damage: 3 -> 4", "Damage: 4 -> 5"],
-                    "amount": [2, 3, 4, 5],
-                    "cost": [10, 20, 30, 40],
-                    "confirm": False
-                },
-                {
-                    "action": "Barrage",
-                    "action_number": 1,
-                    "stat": "damage",
-                    "level": 0,
-                    "buff_desc_1": "+1 damage",
-                    "buff_desc_2": ["Damage: 1 -> 2", "Damage: 2 -> 3", "Damage: 3 -> 4", "Damage: 4 -> 5"],
-                    "amount": [2, 3, 4, 5],
-                    "cost": [10, 20, 30, 40],
-                    "confirm": False
-                },
-                {
-                    "action": "Barrage",
-                    "action_number": 1,
-                    "stat": "barrage_charge_needed",
-                    "level": 0,
-                    "buff_desc_1": "-5 barrage charge",
-                    "buff_desc_2": ["Charge Needed: 20 -> 15", "Charge Needed: 15 -> 10", "Charge Needed: 10 -> 5"],
-                    "amount": [15, 10, 5],
-                    "cost": [10, 30, 50],
-                    "confirm": False
-                }
-            ],
-            "Chaos Bot": [
-                {
-                    "action": "Random",
-                    "action_number": 0,
-                    "stat": "min_power",
-                    "level": 0,
-                    "buff_desc_1": "+1 min power",
-                    "buff_desc_2": ["Min Power: 1 -> 2", "Min Power: 2 -> 3", "Min Power: 3 -> 4", "Min Power: 4 -> 5"],
-                    "amount": [2, 3, 4, 5],
-                    "cost": [10, 20, 30, 40],
-                    "confirm": False
-                },
-                {
-                    "action": "Random",
-                    "action_number": 0,
-                    "stat": "max_power",
-                    "level": 0,
-                    "buff_desc_1": "+1 max power",
-                    "buff_desc_2": ["Max Power: 5 -> 6", "Max Power: 6 -> 7", "Max Power: 7 -> 8", "Max Power: 8 -> 9", "Max Power: 9 -> 10"],
-                    "amount": [6, 7, 8, 9, 10],
-                    "cost": [10, 20, 30, 40, 50],
-                    "confirm": False
-                },
-                {
-                    "action": "Barrier",
-                    "action_number": 1,
-                    "stat": "block",
-                    "level": 0,
-                    "buff_desc_1": "+10% block",
-                    "buff_desc_2": ["Block: 10% -> 20%", "Block: 20% -> 30%", "Block: 30% -> 40%", "Block: 40% -> 50%"],
-                    "amount": [20, 30, 40, 50],
-                    "cost": [20, 30, 40, 50],
+                    "cost": [15, 30],
                     "confirm": False
                 }
             ],
@@ -408,7 +408,7 @@ class EndlessModeScene():
                     "buff_desc_1": "-1 mark hit needed",
                     "buff_desc_2": ["Hits Needed: 2 -> 1"],
                     "amount": [1],
-                    "cost": [50],
+                    "cost": [25],
                     "confirm": False
                 },
                 {
@@ -419,7 +419,7 @@ class EndlessModeScene():
                     "buff_desc_1": "Unlock Double Gears",
                     "buff_desc_2": ["Locked -> Unlocked"],
                     "amount": [True],
-                    "cost": [100],
+                    "cost": [25],
                     "confirm": False
                 }
             ]
@@ -440,14 +440,14 @@ class EndlessModeScene():
 
         # different types of goons and their spawn conditions
         self.goon_types = [
-            {"goon": BasicGoon, "round": 1, "weight": 3},
+            {"goon": BasicGoon, "round": 1, "weight": 4},
             {"goon": TankyGoon, "round": 1, "weight": 3},
-            {"goon": BounceGoon, "round": 1, "weight": 2},
-            {"goon": SpitefulGoon, "round": 1, "weight": 2},
+            {"goon": BounceGoon, "round": 1, "weight": 3},
+            {"goon": SpitefulGoon, "round": 1, "weight": 3},
 
             {"goon": PowerfulGoon, "round": 5, "weight": 2},
             {"goon": PercentageGoon, "round": 5, "weight": 2},
-            {"goon": RandomGoon, "round": 10, "weight": 1},
+            {"goon": RandomGoon, "round": 10, "weight": 2},
             {"goon": ChargeGoon, "round": 10, "weight": 1},
 
             {"goon": FireGoon, "round": 5, "weight": 2},
@@ -457,8 +457,8 @@ class EndlessModeScene():
 
             {"goon": ReductionGoon, "round": 5, "weight": 2},
             {"goon": BlockGoon, "round": 5, "weight": 2},
-            {"goon": HealingGoon, "round": 1, "weight": 2},
-            {"goon": HealtonGoon, "round": 10, "weight": 1}
+            {"goon": HealingGoon, "round": 1, "weight": 3},
+            {"goon": HealtonGoon, "round": 10, "weight": 2}
         ]
 
         # initial list of characters and effects
@@ -703,6 +703,24 @@ class EndlessModeScene():
                 bot.acted = True
                 for action in bot.actions:
                     action["used"] = True
+
+        # reset active bot if it is dead
+        if self.active_bot and (self.active_bot.real_health <= 0 or self.active_bot.frozen_rounds > 0):
+            self.active_bot = None
+            self.chosen_action = None
+            self.inspecting_character = None
+            if self.battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Game Over"]:
+                self.battle_state = "Player Turn"
+
+        # change to player turn over if all player bots finished their actions
+        if self.battle_state == "Player Turn":
+            bots_finished = True
+            for bot in self.player_bots:
+                if bot.real_health > 0 and not bot.acted:
+                    bots_finished = False
+                    break
+            if bots_finished:
+                self.battle_state = "Player Turn Over"
         
         # change to enemy turn if player turn is over and all projectiles have reached their target
         if self.battle_state == "Player Turn Over":
