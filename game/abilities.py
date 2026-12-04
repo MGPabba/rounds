@@ -9,6 +9,10 @@ import random
 from .effects import FloatingText
 from .helper import render_text
 
+# ------------------------------
+# STORY BOTS ABILITIES
+# ------------------------------
+
 class MetalObject:
     def __init__(self, rect, name, health, images_path):
         # basic metal object info

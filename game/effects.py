@@ -59,7 +59,7 @@ class Projectile:
         self.distance_y = self.target_y - self.source_y
 
 # ------------------------------
-# PROJECTILE CLASSES FOR GUN BOT AND ELEMENTAL BOT
+# LINEAR PROJECTILE CLASSES
 # ------------------------------
 
 class LinearProjectile(Projectile):
@@ -109,9 +109,48 @@ class LinearProjectile(Projectile):
         else:
             pygame.draw.ellipse(screen, self.color, (int(self.x), int(self.y), 10, 5))
 
-# ------------------------------
-# PROJECTILE CLASSES FOR DUPLO BOT
-# ------------------------------
+class PercentageProjectile(LinearProjectile):
+    def __init__(self, color, source_char, target_char, projectile_offset, amount, reduction, projectile_type):
+        super().__init__(color, source_char, target_char, projectile_offset, amount, reduction, projectile_type)
+
+        # percentage projectile specific info
+        self.rotation_speed = 0.2
+
+        # calculate the initial positions of one line
+        self.line_one_angle = 0
+        self.line_one_x1 = self.x + math.cos(self.line_one_angle) * 10
+        self.line_one_y1 = self.y + math.sin(self.line_one_angle) * 10
+        self.line_one_x2 = self.x - math.cos(self.line_one_angle) * 5
+        self.line_one_y2 = self.y - math.sin(self.line_one_angle) * 5
+
+        # calculate the initial positions of the other line
+        self.line_two_angle = 0
+        self.line_two_x1 = self.x + math.cos(self.line_two_angle) * 10
+        self.line_two_y1 = self.y + math.sin(self.line_two_angle) * 5
+        self.line_two_x2 = self.x - math.cos(self.line_two_angle) * 10
+        self.line_two_y2 = self.y - math.sin(self.line_two_angle) * 5
+    
+    def update(self, player_bots, enemy_goons, active_effects):
+        super().update(player_bots, enemy_goons, active_effects)
+
+        # rotate one line clockwise as it moves towards target
+        self.line_one_angle += self.rotation_speed
+        self.line_one_x1 = self.x + math.cos(self.line_one_angle) * 10
+        self.line_one_y1 = self.y + math.sin(self.line_one_angle) * 10
+        self.line_one_x2 = self.x - math.cos(self.line_one_angle) * 5
+        self.line_one_y2 = self.y - math.sin(self.line_one_angle) * 5
+
+        # rotate the other line counterclockwise as it moves towards target
+        self.line_two_angle -= self.rotation_speed
+        self.line_two_x1 = self.x + math.cos(self.line_two_angle) * 10
+        self.line_two_y1 = self.y + math.sin(self.line_two_angle) * 5
+        self.line_two_x2 = self.x - math.cos(self.line_two_angle) * 10
+        self.line_two_y2 = self.y - math.sin(self.line_two_angle) * 5
+
+    def draw(self, screen):
+        # draw two rotating lines projectile that moves straight towards target
+        pygame.draw.line(screen, self.color, (self.line_one_x1, self.line_one_y1), (self.line_one_x2, self.line_one_y2), 2)
+        pygame.draw.line(screen, self.color, (self.line_two_x1, self.line_two_y1), (self.line_two_x2, self.line_two_y2), 2)
 
 class ChargeProjectile(LinearProjectile):
     def __init__(self, color, source_char, target_char, projectile_offset, amount, reduction, projectile_type, max_radius):
@@ -164,52 +203,39 @@ class MarkProjectile(LinearProjectile):
         # draw a rotating arc projectile that moves straight towards target
         pygame.draw.arc(screen, self.color, (self.x-5, self.y-5, 10, 10), self.angle, self.angle + 3.14, 2)
 
-# ------------------------------
-# PROJECTILE CLASSES FOR MOD BOT
-# ------------------------------
-
-class PercentageProjectile(LinearProjectile):
+class PatrolProjectile(LinearProjectile):
     def __init__(self, color, source_char, target_char, projectile_offset, amount, reduction, projectile_type):
         super().__init__(color, source_char, target_char, projectile_offset, amount, reduction, projectile_type)
 
-        # percentage projectile specific info
+        # patrol projectile specific info
+        self.angle = 0
+        self.orbit_radius = 5
         self.rotation_speed = 0.2
 
-        # calculate the initial positions of one line
-        self.line_one_angle = 0
-        self.line_one_x1 = self.x + math.cos(self.line_one_angle) * 10
-        self.line_one_y1 = self.y + math.sin(self.line_one_angle) * 10
-        self.line_one_x2 = self.x - math.cos(self.line_one_angle) * 5
-        self.line_one_y2 = self.y - math.sin(self.line_one_angle) * 5
-
-        # calculate the initial positions of the other line
-        self.line_two_angle = 0
-        self.line_two_x1 = self.x + math.cos(self.line_two_angle) * 10
-        self.line_two_y1 = self.y + math.sin(self.line_two_angle) * 5
-        self.line_two_x2 = self.x - math.cos(self.line_two_angle) * 10
-        self.line_two_y2 = self.y - math.sin(self.line_two_angle) * 5
+        # calculate the initial positions of the two circles
+        self.red_x = self.x + math.cos(self.angle) * self.orbit_radius
+        self.red_y = self.y + math.sin(self.angle) * self.orbit_radius
+        self.blue_x = self.x - math.cos(self.angle) * self.orbit_radius
+        self.blue_y = self.y - math.sin(self.angle) * self.orbit_radius
     
     def update(self, player_bots, enemy_goons, active_effects):
         super().update(player_bots, enemy_goons, active_effects)
 
-        # rotate one line clockwise as it moves towards target
-        self.line_one_angle += self.rotation_speed
-        self.line_one_x1 = self.x + math.cos(self.line_one_angle) * 10
-        self.line_one_y1 = self.y + math.sin(self.line_one_angle) * 10
-        self.line_one_x2 = self.x - math.cos(self.line_one_angle) * 5
-        self.line_one_y2 = self.y - math.sin(self.line_one_angle) * 5
-
-        # rotate the other line counterclockwise as it moves towards target
-        self.line_two_angle -= self.rotation_speed
-        self.line_two_x1 = self.x + math.cos(self.line_two_angle) * 10
-        self.line_two_y1 = self.y + math.sin(self.line_two_angle) * 5
-        self.line_two_x2 = self.x - math.cos(self.line_two_angle) * 10
-        self.line_two_y2 = self.y - math.sin(self.line_two_angle) * 5
+        # rotate the circles counterclockwise as it moves towards target
+        self.angle -= self.rotation_speed
+        self.red_x = self.x + math.cos(self.angle) * self.orbit_radius
+        self.red_y = self.y + math.sin(self.angle) * self.orbit_radius
+        self.blue_x = self.x - math.cos(self.angle) * self.orbit_radius
+        self.blue_y = self.y - math.sin(self.angle) * self.orbit_radius
 
     def draw(self, screen):
-        # draw two rotating lines projectile that moves straight towards target
-        pygame.draw.line(screen, self.color, (self.line_one_x1, self.line_one_y1), (self.line_one_x2, self.line_one_y2), 2)
-        pygame.draw.line(screen, self.color, (self.line_two_x1, self.line_two_y1), (self.line_two_x2, self.line_two_y2), 2)
+        # draw two rotating circles projectile that moves straight towards target
+        pygame.draw.circle(screen, (255, 0, 0), (round(self.red_x), round(self.red_y)), 5)
+        pygame.draw.circle(screen, (0, 0, 255), (round(self.blue_x), round(self.blue_y)), 5)
+
+# ------------------------------
+# CIRCULAR PROJECTILE CLASSES
+# ------------------------------
 
 class ShieldProjectile(Projectile):
     def __init__(self, color, source_char, target_char, projectile_offset, amount):
@@ -253,10 +279,6 @@ class ShieldProjectile(Projectile):
     def draw(self, screen):
         # draw a hollow circle projectile that moves in a curve
         pygame.draw.circle(screen, self.color, (int(self.x), int(self.y)), 5, 2)
-
-# ------------------------------
-# PROJECTILE CLASSES FOR RICO BOT
-# ------------------------------
 
 class ArcProjectile(Projectile):
     def __init__(self, color, source_char, target_char, projectile_offset, amount, source_char_type):
@@ -382,7 +404,7 @@ class BounceProjectile(ArcProjectile):
                     self.bounce_sound.play()
 
 # ------------------------------
-# PROJECTILE CLASSES FOR CHAOS BOT
+# GLITCHY PROJECTILE CLASSES
 # ------------------------------
 
 class GlitchyProjectile(Projectile):
@@ -530,7 +552,7 @@ class GlitchyBlockProjectile(GlitchyProjectile):
         pygame.draw.rect(screen, self.color, (self.x + self.shake_x, self.y + self.shake_y, 10, 10), 2)
 
 # ------------------------------
-# PROJECTILE CLASSES FOR LAZER BOT
+# LASER PROJECTILE CLASS
 # ------------------------------
 
 class LaserProjectile():
@@ -558,37 +580,3 @@ class LaserProjectile():
         else:
             pygame.draw.line(laser_surface, (255, 50, 255, self.alpha), self.start_pos, self.end_pos, 3)
         screen.blit(laser_surface, (0, 0))
-
-# ------------------------------
-# PROJECTILE CLASSES FOR PATROLLING GOON
-# ------------------------------
-
-class PatrolProjectile(LinearProjectile):
-    def __init__(self, color, source_char, target_char, projectile_offset, amount, reduction, projectile_type):
-        super().__init__(color, source_char, target_char, projectile_offset, amount, reduction, projectile_type)
-
-        # patrol projectile specific info
-        self.angle = 0
-        self.orbit_radius = 5
-        self.rotation_speed = 0.2
-
-        # calculate the initial positions of the two circles
-        self.red_x = self.x + math.cos(self.angle) * self.orbit_radius
-        self.red_y = self.y + math.sin(self.angle) * self.orbit_radius
-        self.blue_x = self.x - math.cos(self.angle) * self.orbit_radius
-        self.blue_y = self.y - math.sin(self.angle) * self.orbit_radius
-    
-    def update(self, player_bots, enemy_goons, active_effects):
-        super().update(player_bots, enemy_goons, active_effects)
-
-        # rotate the circles counterclockwise as it moves towards target
-        self.angle -= self.rotation_speed
-        self.red_x = self.x + math.cos(self.angle) * self.orbit_radius
-        self.red_y = self.y + math.sin(self.angle) * self.orbit_radius
-        self.blue_x = self.x - math.cos(self.angle) * self.orbit_radius
-        self.blue_y = self.y - math.sin(self.angle) * self.orbit_radius
-
-    def draw(self, screen):
-        # draw two rotating circles projectile that moves straight towards target
-        pygame.draw.circle(screen, (255, 0, 0), (round(self.red_x), round(self.red_y)), 5)
-        pygame.draw.circle(screen, (0, 0, 255), (round(self.blue_x), round(self.blue_y)), 5)
