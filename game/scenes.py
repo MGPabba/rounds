@@ -33,36 +33,172 @@ class MainMenuScene():
 
         # scene music and sound effects
         pygame.mixer.music.load("assets/main_menu/main_menu_music.ogg")
-        pygame.mixer.music.set_volume(0.5)
+        if self.saved_data["volume"]["music"]:
+            pygame.mixer.music.set_volume(0.5)
+            music_status = "Playing"
+        else:
+            pygame.mixer.music.set_volume(0)
+            music_status = "Muted"
+        if self.saved_data["volume"]["sound_effects"]:
+            sound_effects_status = "Playing"
+            pygame.mixer.Sound.muted = False
+        else:
+            sound_effects_status = "Muted"
+            pygame.mixer.Sound.muted = True
         pygame.mixer.music.play(-1)
         self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.ogg")
 
+        # scene images
+        self.story_mode_hover_background = pygame.image.load("assets/main_menu/story_mode_hover_background.png")
+        self.endless_mode_hover_background = pygame.image.load("assets/main_menu/endless_mode_hover_background.png")
+
         # scene buttons
-        self.story_button = pygame.Rect(500, 335, 200, 80)
-        self.endless_button = pygame.Rect(500, 500, 200, 80)
+        self.buttons = {
+            "story": {
+                "rect": pygame.Rect(500, 200, 200, 80),
+                "color": (100, 100, 255),
+                "hover_color": (150, 150, 255),
+                "text": "Story Mode",
+                "text_size": 35
+            },
+            "endless": {
+                "rect": pygame.Rect(500, 300, 200, 80),
+                "color": (100, 100, 255),
+                "hover_color": (150, 150, 255),
+                "text": "Endless Mode",
+                "text_size": 35
+            },
+            "lane_endless": {
+                "rect": pygame.Rect(500, 400, 200, 80),
+                "color": (100, 100, 100),
+                "hover_color": (100, 100, 100),
+                "text": "Lane Endless Mode",
+                "text_size": 28
+            },
+            "music": {
+                "rect": pygame.Rect(530, 580, 60, 30),
+                "color": (100, 100, 200),
+                "hover_color": (150, 150, 200),
+                "text": music_status,
+                "text_size": 22
+            },
+            "sound_effects": {
+                "rect": pygame.Rect(610, 580, 60, 30),
+                "color": (100, 100, 200),
+                "hover_color": (150, 150, 200),
+                "text": sound_effects_status,
+                "text_size": 22
+            },
+            "restart": {
+                "rect": pygame.Rect(520, 640, 160, 40),
+                "color": (100, 100, 200),
+                "hover_color": (150, 150, 200),
+                "text": "Restart Game",
+                "text_size": 30,
+                "confirm": False
+            },
+            "cancel_restart": {
+                "rect": pygame.Rect(710, 630, 80, 40),
+                "color": (100, 100, 200),
+                "hover_color": (150, 150, 200),
+                "text": "Cancel",
+                "text_size": 26
+            },
+            "confirm_restart": {
+                "rect": pygame.Rect(800, 630, 80, 40),
+                "color": (100, 100, 200),
+                "hover_color": (150, 150, 200),
+                "text": "Confirm",
+                "text_size": 26
+            }
+        }
     
     def handle_input(self, events):
         for event in events:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
 
-                # if saved story mode, return to it, otherwise start a new story mode game
-                if self.story_button.collidepoint(event.pos):
-                    self.select_button_sound.play()
-                    if self.saved_data["story_mode"]["scene"]:
-                        return self.saved_data["story_mode"]["scene"]
-                    else:
-                        return Chapter1CutScene(self.fonts, self.font_cache)
+                # handle main menu button clicks if confirmation box is not open
+                if not self.buttons["restart"]["confirm"]:
 
-                # if saved endless mode, return to it, otherwise start a new endless mode game
-                elif self.endless_button.collidepoint(event.pos):
-                    self.select_button_sound.play()
-                    if self.saved_data["endless_mode"]["scene"]:
-                        pygame.mixer.music.load(self.saved_data["endless_mode"]["music_path"])
+                    # if saved story mode, return to it, otherwise start a new story mode game
+                    if self.buttons["story"]["rect"].collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        if self.saved_data["story_mode"]["scene"]:
+                            return self.saved_data["story_mode"]["scene"]
+                        else:
+                            return Chapter1CutScene(self.fonts, self.font_cache)
+
+                    # if saved endless mode, return to it, otherwise start a new endless mode game
+                    elif self.buttons["endless"]["rect"].collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        if self.saved_data["endless_mode"]["scene"]:
+                            pygame.mixer.music.load(self.saved_data["endless_mode"]["music_path"])
+                            pygame.mixer.music.play(-1)
+                            return self.saved_data["endless_mode"]["scene"]
+                        else:
+                            return EndlessModeScene(self.fonts, self.font_cache, self.saved_data)
+
+                    # mute or unmute music
+                    if self.buttons["music"]["rect"].collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        if self.saved_data["volume"]["music"]:
+                            self.saved_data["volume"]["music"] = False
+                            self.buttons["music"]["text"] = "Muted"
+                            pygame.mixer.music.set_volume(0)
+                        else:
+                            self.saved_data["volume"]["music"] = True
+                            self.buttons["music"]["text"] = "Playing"
+                            pygame.mixer.music.set_volume(0.5)
+
+                    # mute or unmute sound effects
+                    if self.buttons["sound_effects"]["rect"].collidepoint(event.pos):
+                        if self.saved_data["volume"]["sound_effects"]:
+                            self.saved_data["volume"]["sound_effects"] = False
+                            self.buttons["sound_effects"]["text"] = "Muted"
+                            pygame.mixer.Sound.muted = True
+                        else:
+                            self.saved_data["volume"]["sound_effects"] = True
+                            self.buttons["sound_effects"]["text"] = "Playing"
+                            pygame.mixer.Sound.muted = False
+                            self.select_button_sound.play()
+
+                    # open confirmation box
+                    if self.buttons["restart"]["rect"].collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        self.buttons["restart"]["confirm"] = True
+                        self.buttons["restart"]["text"] = "Confirm ->"
+
+                # handle confirmation box button clicks if confirmation box is open
+                else:
+
+                    # cancel restart and close confirmation box
+                    if self.buttons["cancel_restart"]["rect"].collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        self.buttons["restart"]["confirm"] = False
+                        self.buttons["restart"]["text"] = "Restart Game"
+
+                    # confirm restart and reset all saved data
+                    elif self.buttons["confirm_restart"]["rect"].collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        self.buttons["restart"]["confirm"] = False
+                        self.buttons["restart"]["text"] = "Restart Game"
+                        self.saved_data["endless_mode"]["scene"] = None
+                        self.saved_data["endless_mode"]["music_path"] = None
+                        self.saved_data["endless_mode"]["rounds_survived"] = 0
+                        self.saved_data["story_mode"]["scene"] = None
+                        self.saved_data["story_mode"]["music_path"] = None
+                        self.saved_data["story_mode"]["player_bots"] = []
+                        self.saved_data["story_mode"]["gears"] = 0
+                        self.saved_data["checkpoint"]["scene"] = None
+                        self.saved_data["checkpoint"]["music_path"] = None
+                        self.saved_data["checkpoint"]["player_bots"] = []
+                        self.saved_data["checkpoint"]["gears"] = 0
+                        self.saved_data["volume"]["music"] = True
+                        self.saved_data["volume"]["sound_effects"] = True
+                        self.buttons["music"]["text"] = "Playing"
+                        self.buttons["sound_effects"]["text"] = "Playing"
                         pygame.mixer.music.set_volume(0.5)
-                        pygame.mixer.music.play(-1)
-                        return self.saved_data["endless_mode"]["scene"]
-                    else:
-                        return EndlessModeScene(self.fonts, self.font_cache, self.saved_data)
+                        pygame.mixer.Sound.muted = False
         
         return self
 
@@ -73,38 +209,81 @@ class MainMenuScene():
         # draw main menu background
         screen.fill((10, 10, 25))
         mouse_pos = pygame.mouse.get_pos()
+        if not self.buttons["restart"]["confirm"]:
+            if self.buttons["story"]["rect"].collidepoint(mouse_pos):
+                screen.blit(self.story_mode_hover_background, (0, 0))
+            elif self.buttons["endless"]["rect"].collidepoint(mouse_pos):
+                screen.blit(self.endless_mode_hover_background, (0, 0))
 
         # draw title text
         welcome_text = render_text(self.fonts, self.text_cache, 24, "Welcome to", (255, 255, 255))
         title_text = render_text(self.fonts, self.text_cache, 120, "Rounds", (255, 255, 255))
-        welcome_text_rect = welcome_text.get_rect(center=(600, 160))
-        title_text_rect = title_text.get_rect(center=(600, 200))
+        welcome_text_rect = welcome_text.get_rect(center=(600, 80))
+        title_text_rect = title_text.get_rect(center=(600, 120))
         screen.blit(welcome_text, welcome_text_rect)
         screen.blit(title_text, title_text_rect)
 
-        # draw story mode button
-        if self.story_button.collidepoint(mouse_pos):
-            button_color = (150, 150, 255)
-        else:
-            button_color = (100, 100, 255)
-        pygame.draw.rect(screen, button_color, self.story_button)
+        # draw volume settings box
+        volume_box_rect = pygame.Rect(520, 530, 160, 90)
+        pygame.draw.rect(screen, (50, 50, 100), volume_box_rect)
+        pygame.draw.rect(screen, (255, 255, 255), volume_box_rect, 2)
+        pygame.draw.line(screen, (255, 255, 255), (volume_box_rect.left, volume_box_rect.centery - 20), (volume_box_rect.right - 1, volume_box_rect.centery - 20), 2)
+        pygame.draw.line(screen, (255, 255, 255), (volume_box_rect.centerx, volume_box_rect.top + 25), (volume_box_rect.centerx, volume_box_rect.bottom - 1), 2)
 
-        # draw story mode button text
-        story_text = dynamic_text(self.font_cache, self.text_cache, "Story Mode", 180, 30, (255, 255, 255))
-        story_text_rect = story_text.get_rect(center=(600, 375))
-        screen.blit(story_text, story_text_rect)
+        # draw volume settings text
+        volume_settings_text = render_text(self.fonts, self.text_cache, 24, "Volume Settings", (255, 255, 255))
+        volume_settings_text_rect = volume_settings_text.get_rect(center=(volume_box_rect.centerx, volume_box_rect.centery - 30))
+        screen.blit(volume_settings_text, volume_settings_text_rect)
+        music_text = render_text(self.fonts, self.text_cache, 24, "Music:", (255, 255, 255))
+        music_text_rect = music_text.get_rect(center=(self.buttons["music"]["rect"].centerx, self.buttons["music"]["rect"].centery - 25))
+        screen.blit(music_text, music_text_rect)
+        sound_effects_text = render_text(self.fonts, self.text_cache, 24, "SFX:", (255, 255, 255))
+        sound_effects_text_rect = sound_effects_text.get_rect(center=(self.buttons["sound_effects"]["rect"].centerx, self.buttons["sound_effects"]["rect"].centery - 25))
+        screen.blit(sound_effects_text, sound_effects_text_rect)
 
-        # draw endless mode button
-        if self.endless_button.collidepoint(mouse_pos):
-            button_color = (150, 150, 255)
-        else:
-            button_color = (100, 100, 255)
-        pygame.draw.rect(screen, button_color, self.endless_button)
+        # draw restart confirmation box if restart is pressed
+        if self.buttons["restart"]["confirm"]:
 
-        # draw endless mode button text
-        endless_text = dynamic_text(self.font_cache, self.text_cache, "Endless Mode", 180, 80, (255, 255, 255))
-        endless_text_rect = endless_text.get_rect(center=(600, 540))
-        screen.blit(endless_text, endless_text_rect)
+            # draw confirmation box
+            confirm_rect = pygame.Rect(700, 580, 190, 100)
+            pygame.draw.rect(screen, (100, 50, 50), confirm_rect)
+            pygame.draw.rect(screen, (255, 255, 255), confirm_rect, 2)
+
+            # draw confirmation text
+            confirm_text = render_text(self.fonts, self.text_cache, 30, "Confirm Restart", (255, 255, 255))
+            confirm_text_rect = confirm_text.get_rect(center=(confirm_rect.centerx, confirm_rect.top + 25))
+            screen.blit(confirm_text, confirm_text_rect)
+
+        # draw highest rounds survived text when hovering over endless mode
+        if self.buttons["endless"]["rect"].collidepoint(mouse_pos) and not self.buttons["restart"]["confirm"]:
+            rounds_survived_text = render_text(self.fonts, self.text_cache, 30, "Highest Rounds Survived:", (255, 255, 255))
+            screen.blit(rounds_survived_text, (200, 285))
+            rounds_number_text = render_text(self.fonts, self.text_cache, 40, f"{self.saved_data['endless_mode']['rounds_survived']}", (255, 255, 255))
+            screen.blit(rounds_number_text, (310, 315))
+
+        # draw buttons
+        for button in self.buttons.values():
+
+            # dont draw confirm buttons if restart is not pressed
+            if button["text"] in ["Cancel", "Confirm"] and not self.buttons["restart"]["confirm"]:
+                continue
+
+            # draw button
+            if button["rect"].collidepoint(mouse_pos) and (not self.buttons["restart"]["confirm"] or (self.buttons["restart"]["confirm"] and button["text"] in ["Cancel", "Confirm"])):
+                button_color = button["hover_color"]
+            else:
+                button_color = button["color"]
+            pygame.draw.rect(screen, button_color, button["rect"])
+
+            # draw button text
+            button_text = render_text(self.fonts, self.text_cache, button["text_size"], button["text"], (255, 255, 255))
+            button_text_rect = button_text.get_rect(center=button["rect"].center)
+            screen.blit(button_text, button_text_rect)
+
+        # draw lane endless mode coming soon text
+        lane_coming_soon_text = render_text(self.fonts, self.text_cache, 24, "(Coming Soon)", (255, 255, 255))
+        lane_coming_soon_text_rect = lane_coming_soon_text.get_rect(center=(self.buttons["lane_endless"]["rect"].centerx, self.buttons["lane_endless"]["rect"].centery + 30))
+        screen.blit(lane_coming_soon_text, lane_coming_soon_text_rect)
 
 # ------------------------------
 # ENDLESS MODE
@@ -123,7 +302,6 @@ class EndlessModeScene():
         # scene music and sound effects
         self.music_path = "assets/endless/endless_music.ogg"
         pygame.mixer.music.load(self.music_path)
-        pygame.mixer.music.set_volume(0.5)
         pygame.mixer.music.play(-1)
         self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
         self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.ogg")
@@ -745,6 +923,8 @@ class EndlessModeScene():
 
         # handle round end and spawn new goons
         if self.battle_state == "Round End":
+            if self.rounds > self.saved_data["endless_mode"]["rounds_survived"]:
+                self.saved_data["endless_mode"]["rounds_survived"] = self.rounds
             self.battle_state, self.gears, self.rounds = self.execution.round_end(self.player_bots, self.enemy_goons, self.active_effects, self.battle_state, self.gears, self.rounds, self.gun_bot, self.elemental_bot)
             self.gears = self.enemy_zone.spawn_goons(self.enemy_slots, self.goon_types, self.enemy_goons, self.active_effects, self.gears, self.rounds)
 
@@ -821,7 +1001,7 @@ class EndlessModeScene():
             screen.blit(game_over_text, game_over_text_rect)
 
             # draw survival rounds text
-            survival_text = render_text(self.fonts, self.text_cache, 40, f"Survived: {self.rounds} rounds", (255, 255, 255))
+            survival_text = render_text(self.fonts, self.text_cache, 40, f"Survived: {self.rounds - 1} rounds", (255, 255, 255))
             survival_text_rect = survival_text.get_rect(center=(600, 370))
             screen.blit(survival_text, survival_text_rect)
 

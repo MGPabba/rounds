@@ -10,6 +10,14 @@ pygame.font.init()
 pygame.mixer.init()
 pygame.mixer.set_num_channels(32)
 
+# override pygame.mixer.Sound to add a muted feature
+class GameSound(pygame.mixer.Sound):
+    muted = False
+    def play(self, *args, **kwargs):
+        if not GameSound.muted:
+            return super().play(*args, **kwargs)
+pygame.mixer.Sound = GameSound
+
 # import game modules
 from game.scenes import MainMenuScene
 
@@ -27,8 +35,12 @@ async def main():
     fonts = {
         15: pygame.font.SysFont(None, 15),
         20: pygame.font.SysFont(None, 20),
+        22: pygame.font.SysFont(None, 22),
         24: pygame.font.SysFont(None, 24),
+        26: pygame.font.SysFont(None, 26),
+        28: pygame.font.SysFont(None, 28),
         30: pygame.font.SysFont(None, 30),
+        35: pygame.font.SysFont(None, 35),
         40: pygame.font.SysFont(None, 40),
         120: pygame.font.SysFont(None, 120)
     }
@@ -40,7 +52,8 @@ async def main():
     saved_data = {
         "endless_mode": {
             "scene": None,
-            "music_path": None
+            "music_path": None,
+            "rounds_survived": 0
         },
         "story_mode": {
             "scene": None,
@@ -54,6 +67,10 @@ async def main():
             "player_bots": [],
             "gears": 0,
         },
+        "volume": {
+            "music": True,
+            "sound_effects": True
+        }
     }    
 
     # initalize the first scene
