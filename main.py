@@ -56,16 +56,22 @@ async def main():
             "rounds_survived": 0
         },
         "story_mode": {
-            "scene": None,
-            "music_path": None,
-            "player_bots": [],
-            "gears": 0,
-        },
-        "checkpoint": {
-            "scene": None,
-            "music_path": None,
-            "player_bots": [],
-            "gears": 0,
+            "current_scene": {
+                "scene": None,
+                "music_path": None,
+                "player_bots": [],
+                "gears": 0
+            },
+            "previous_scene": {
+                "scene": None,
+                "music_path": None
+            },
+            "checkpoint": {
+                "scene": None,
+                "music_path": None,
+                "player_bots": [],
+                "gears": 0
+            }
         },
         "volume": {
             "music": True,

@@ -13,86 +13,51 @@ from .battle import ActionBox, LoreBox, PlayerZone, EnemyZone, Execution
 from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, HealProjectile, GlitchyHealProjectile
 
 # ------------------------------
-# STORY MODE
+# BASE SCENE CLASSES
 # ------------------------------
 
-class Chapter1CutScene():
-    def __init__(self, fonts, font_cache):
+class CutScene():
+    def __init__(self, fonts, font_cache, saved_data):
         # scene texts
         self.fonts = fonts
         self.font_cache = font_cache
         self.text_cache = {}
 
+        # saved game data
+        self.saved_data = saved_data
+
+        # scene music and sound effects
+        self.music_path = "assets/story/cutscene/cutscene_music.ogg"
+        self.saved_data["story_mode"]["current_scene"]["music_path"] = self.music_path
+        pygame.mixer.music.load(self.music_path)
+        pygame.mixer.music.play(-1)
+        self.select_next_button_sound = pygame.mixer.Sound("assets/story/cutscene/select_next_button_sound.ogg")
+
         # scene buttons
         self.next_button_rect = pygame.Rect(920, 620, 100, 60)
-
-        # script for the cutscene with images and dialogue lines
-        self.script = [
-            {
-                "image_path": "assets/chapter1/cutscenes/scene1.png",
-                "lines": [
-                    "Long ago ... ",
-                    "... like two months ago ...",
-                    "... the earth was just there."
-                ]
-            },
-            {
-                "image_path": "assets/chapter1/cutscenes/scene2.png",
-                "lines": [
-                    "But then the aliens attacked!",
-                    "Aliens robots with technology much more advanced than humans."
-                ]
-            },
-            {
-                "image_path": "assets/chapter1/cutscenes/scene3.png",
-                "lines": [
-                    "They destroyed many cities and caused much chaos.",
-                    "But all hope was not lost ..."
-                ]
-            },
-            {
-                "image_path": "assets/chapter1/cutscenes/scene4.png",
-                "lines": [
-                    "... as the humans have discovered magic!"
-                ]
-            },
-            {
-                "image_path": "assets/chapter1/cutscenes/scene5.png",
-                "lines": [
-                    "Scientists and engineers have studied and discovered how to infuse magic into technology.",
-                    "With this new technology, humans can create something powerful to fight back!"
-                ]
-            }
-        ]
 
         # initial variables for cutscene progression
         self.current_image = 0
         self.current_line = 0
 
-        # load and scale images for the cutscene
-        self.images = []
-        for scene in self.script:
-            image = pygame.image.load(scene["image_path"]).convert_alpha()
-            scaled_image = pygame.transform.scale_by(image, 2)
-            self.images.append(scaled_image)
-
     def handle_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if self.next_button_rect.collidepoint(event.pos):
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.next_button_rect.collidepoint(event.pos):
+                self.select_next_button_sound.play()
 
-                    # advance to the next image if the lines for this image are done
-                    if self.current_line >= len(self.script[self.current_image]["lines"])-1:
-                        self.current_image += 1
-                        self.current_line = 0
+                # advance to the next image if the lines for this image are done
+                if self.current_line >= len(self.script[self.current_image]["lines"])-1:
+                    self.current_image += 1
+                    self.current_line = 0
 
-                        # advance to the next scene if the cutscene is done
-                        if self.current_image >= len(self.script):
-                            return TutorialBattleScene(self.fonts, self.font_cache)
-                        
-                    # advance to the next line
-                    else:
-                        self.current_line += 1
+                    # advance to the next scene if the cutscene is done
+                    if self.current_image >= len(self.script):
+                        return self.next_scene()
+                    
+                # advance to the next line
+                else:
+                    self.current_line += 1
+        
         return self
 
     def update(self):
@@ -101,7 +66,7 @@ class Chapter1CutScene():
     def draw(self, screen):
         # draw background
         screen.fill((0, 0, 0))
-        screen.blit(self.images[self.current_image], (0, 0))
+        screen.blit(self.script[self.current_image]["image"], (0, 0))
 
         # draw dialogue box
         pygame.draw.rect(screen, (100, 100, 255), (300, 620, 600, 60))
@@ -126,6 +91,56 @@ class Chapter1CutScene():
         next_text = dynamic_text(self.font_cache, self.text_cache, "Next", 90, 50, (255, 255, 255))
         next_text_rect = next_text.get_rect(center=self.next_button_rect.center)
         screen.blit(next_text, next_text_rect)
+
+# ------------------------------
+# CHAPTER 1 CLASSES
+# ------------------------------
+
+class IntroCutScene(CutScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # script for the cutscene with images and dialogue lines
+        self.script = [
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_1.png").convert_alpha(), 2),
+                "lines": [
+                    "Long ago ... ",
+                    "... like two months ago ...",
+                    "... the earth was just there."
+                ]
+            },
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_2.png").convert_alpha(), 2),
+                "lines": [
+                    "But then the aliens attacked!",
+                    "Aliens robots with technology much more advanced than humans."
+                ]
+            },
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_3.png").convert_alpha(), 2),
+                "lines": [
+                    "They destroyed many cities and caused much chaos.",
+                    "But all hope was not lost ..."
+                ]
+            },
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_4.png").convert_alpha(), 2),
+                "lines": [
+                    "... as the humans have discovered magic!"
+                ]
+            },
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_5.png").convert_alpha(), 2),
+                "lines": [
+                    "Scientists and engineers have studied and discovered how to infuse magic into technology.",
+                    "With this new technology, humans can create something powerful to fight back!"
+                ]
+            }
+        ]
+
+        # next scene after the cutscene is done
+        self.next_scene = lambda: TutorialBattleScene(self.fonts, self.font_cache, self.saved_data)
 
 class BattleScene():
     def __init__(self, fonts, font_cache):
@@ -338,7 +353,7 @@ class BattleScene():
         pygame.draw.rect(screen, (255, 255, 255), (20, 620, 60, 90), 3)
 
 class TutorialBattleScene(BattleScene):
-    def __init__(self, fonts, font_cache):
+    def __init__(self, fonts, font_cache, saved_data):
         super().__init__(fonts, font_cache)
 
         # create player bots
@@ -359,7 +374,7 @@ class TutorialBattleScene(BattleScene):
             goon.load_images()
 
         # load sciengineer image
-        self.sciengineer_image = pygame.image.load("assets/chapter1/tutorial/sciengineer.png").convert_alpha()
+        self.sciengineer_image = pygame.image.load("assets/story/tutorial/sciengineer.png").convert_alpha()
 
         # tutorial steps with instructions
         self.current_step = 0
@@ -904,11 +919,11 @@ class LabScene(AdventureScene):
         super().__init__(fonts, font_cache, player_bots, gears)
 
         # load images for the lab scene
-        self.background_image = pygame.image.load("assets/chapter1/lab/background.png").convert_alpha()
+        self.background_image = pygame.image.load("assets/story/lab/background.png").convert_alpha()
         self.background_image = pygame.transform.scale_by(self.background_image, 2)
-        self.sciengineer_image = pygame.image.load("assets/chapter1/lab/sciengineer.png").convert_alpha()
-        self.box_gears_image = pygame.image.load("assets/chapter1/lab/box_gears.png").convert_alpha()
-        self.box_empty_image = pygame.image.load("assets/chapter1/lab/box_empty.png").convert_alpha()
+        self.sciengineer_image = pygame.image.load("assets/story/lab/sciengineer.png").convert_alpha()
+        self.box_gears_image = pygame.image.load("assets/story/lab/box_gears.png").convert_alpha()
+        self.box_empty_image = pygame.image.load("assets/story/lab/box_empty.png").convert_alpha()
 
         # bots movement rectangle
         self.party_rect = pygame.Rect(400, 200, 100, 50)
@@ -961,11 +976,11 @@ class LabScene(AdventureScene):
 
         # metal door rectangle and health
         self.door = MetalObject(pygame.Rect(1005, 0, 150, 50), "Metal Door", 5, [
-            "assets/chapter1/lab/door_1.png",
-            "assets/chapter1/lab/door_2.png",
-            "assets/chapter1/lab/door_3.png",
-            "assets/chapter1/lab/door_4.png",
-            "assets/chapter1/lab/door_5.png"
+            "assets/story/lab/door_1.png",
+            "assets/story/lab/door_2.png",
+            "assets/story/lab/door_3.png",
+            "assets/story/lab/door_4.png",
+            "assets/story/lab/door_5.png"
         ])
 
         # tutorial steps rectangles
@@ -1198,7 +1213,7 @@ class OutsideLabScene(AdventureScene):
         super().__init__(fonts, font_cache, player_bots, gears)
 
         # load images for the outside lab scene
-        self.background_image = pygame.image.load("assets/chapter1/outside_lab/background.png").convert_alpha()
+        self.background_image = pygame.image.load("assets/story/outside_lab/background.png").convert_alpha()
         self.background_image = pygame.transform.scale_by(self.background_image, 2)
 
         # bots movement rectangle

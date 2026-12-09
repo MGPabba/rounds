@@ -15,7 +15,6 @@ from .goons import (
 from .helper import dynamic_text, render_text
 from .battle import SystemBox, ActionBox, LoreBox, ShopBox, ShopBar, ShopMenu, PlayerZone, EnemyZone, Execution
 from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, HealProjectile, GlitchyHealProjectile
-from .story import Chapter1CutScene
 
 # ------------------------------
 # MAIN MENU
@@ -46,7 +45,7 @@ class MainMenuScene():
             sound_effects_status = "Muted"
             pygame.mixer.Sound.muted = True
         pygame.mixer.music.play(-1)
-        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.ogg")
+        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_button_sound.ogg")
 
         # scene images
         self.story_mode_hover_background = pygame.image.load("assets/main_menu/story_mode_hover_background.png")
@@ -123,10 +122,13 @@ class MainMenuScene():
                     # if saved story mode, return to it, otherwise start a new story mode game
                     if self.buttons["story"]["rect"].collidepoint(event.pos):
                         self.select_button_sound.play()
-                        if self.saved_data["story_mode"]["scene"]:
-                            return self.saved_data["story_mode"]["scene"]
+                        if self.saved_data["story_mode"]["current_scene"]["scene"]:
+                            pygame.mixer.music.load(self.saved_data["story_mode"]["current_scene"]["music_path"])
+                            pygame.mixer.music.play(-1)
+                            return self.saved_data["story_mode"]["current_scene"]["scene"]
                         else:
-                            return Chapter1CutScene(self.fonts, self.font_cache)
+                            from .story import IntroCutScene
+                            return IntroCutScene(self.fonts, self.font_cache, self.saved_data)
 
                     # if saved endless mode, return to it, otherwise start a new endless mode game
                     elif self.buttons["endless"]["rect"].collidepoint(event.pos):
@@ -185,14 +187,16 @@ class MainMenuScene():
                         self.saved_data["endless_mode"]["scene"] = None
                         self.saved_data["endless_mode"]["music_path"] = None
                         self.saved_data["endless_mode"]["rounds_survived"] = 0
-                        self.saved_data["story_mode"]["scene"] = None
-                        self.saved_data["story_mode"]["music_path"] = None
-                        self.saved_data["story_mode"]["player_bots"] = []
-                        self.saved_data["story_mode"]["gears"] = 0
-                        self.saved_data["checkpoint"]["scene"] = None
-                        self.saved_data["checkpoint"]["music_path"] = None
-                        self.saved_data["checkpoint"]["player_bots"] = []
-                        self.saved_data["checkpoint"]["gears"] = 0
+                        self.saved_data["story_mode"]["current_scene"]["scene"] = None
+                        self.saved_data["story_mode"]["current_scene"]["music_path"] = None
+                        self.saved_data["story_mode"]["current_scene"]["player_bots"] = []
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = 0
+                        self.saved_data["story_mode"]["previous_scene"]["scene"] = None
+                        self.saved_data["story_mode"]["previous_scene"]["music_path"] = None
+                        self.saved_data["story_mode"]["checkpoint"]["scene"] = None
+                        self.saved_data["story_mode"]["checkpoint"]["music_path"] = None
+                        self.saved_data["story_mode"]["checkpoint"]["player_bots"] = []
+                        self.saved_data["story_mode"]["checkpoint"]["gears"] = 0
                         self.saved_data["volume"]["music"] = True
                         self.saved_data["volume"]["sound_effects"] = True
                         self.buttons["music"]["text"] = "Playing"
@@ -301,14 +305,15 @@ class EndlessModeScene():
 
         # scene music and sound effects
         self.music_path = "assets/endless/endless_music.ogg"
+        self.saved_data["endless_mode"]["music_path"] = self.music_path
         pygame.mixer.music.load(self.music_path)
         pygame.mixer.music.play(-1)
         self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
-        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_scene_button_sound.ogg")
+        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_button_sound.ogg")
 
         # game over buttons
-        self.reset_button = pygame.Rect(450, 400, 300, 50)
-        self.return_button = pygame.Rect(450, 470, 300, 50)
+        self.reset_button_rect = pygame.Rect(450, 400, 300, 50)
+        self.return_button_rect = pygame.Rect(450, 470, 300, 50)
 
         # create game elements
         self.system_box = SystemBox()
@@ -704,13 +709,13 @@ class EndlessModeScene():
                 if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
 
                     # reset the endless mode
-                    if self.reset_button.collidepoint(event.pos):
+                    if self.reset_button_rect.collidepoint(event.pos):
                         self.select_button_sound.play()
                         self.saved_data["endless_mode"]["scene"] = None
                         return EndlessModeScene(self.fonts, self.font_cache, self.saved_data)
 
                     # return to the main menu with saved scene
-                    elif self.return_button.collidepoint(event.pos):
+                    elif self.return_button_rect.collidepoint(event.pos):
                         self.select_button_sound.play()
                         self.saved_data["endless_mode"]["scene"] = None
                         return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
@@ -749,7 +754,6 @@ class EndlessModeScene():
                                 self.battle_state = self.previous_battle_state
                                 self.system_box.popup = None
                                 self.saved_data["endless_mode"]["scene"] = self
-                                self.saved_data["endless_mode"]["music_path"] = self.music_path
                                 return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
 
                         # return back to the game
@@ -1006,27 +1010,27 @@ class EndlessModeScene():
             screen.blit(survival_text, survival_text_rect)
 
             # draw reset button
-            if self.reset_button.collidepoint(mouse_pos):
+            if self.reset_button_rect.collidepoint(mouse_pos):
                 button_color = (150, 150, 255)
             else:
                 button_color = (100, 100, 255)
-            pygame.draw.rect(screen, button_color, self.reset_button)
-            pygame.draw.rect(screen, (255, 255, 255), self.reset_button, 3)
+            pygame.draw.rect(screen, button_color, self.reset_button_rect)
+            pygame.draw.rect(screen, (255, 255, 255), self.reset_button_rect, 3)
 
             # draw reset button text
             reset_text = dynamic_text(self.font_cache, self.text_cache, "Reset Endless Mode", 280, 40, (255, 255, 255))
-            reset_text_rect = reset_text.get_rect(center=self.reset_button.center)
+            reset_text_rect = reset_text.get_rect(center=self.reset_button_rect.center)
             screen.blit(reset_text, reset_text_rect)
 
             # draw return button
-            if self.return_button.collidepoint(mouse_pos):
+            if self.return_button_rect.collidepoint(mouse_pos):
                 button_color = (150, 150, 255)
             else:
                 button_color = (100, 100, 255)
-            pygame.draw.rect(screen, button_color, self.return_button)
-            pygame.draw.rect(screen, (255, 255, 255), self.return_button, 3)
+            pygame.draw.rect(screen, button_color, self.return_button_rect)
+            pygame.draw.rect(screen, (255, 255, 255), self.return_button_rect, 3)
 
             # draw return button text
             return_text = dynamic_text(self.font_cache, self.text_cache, "Return to Main Menu", 280, 40, (255, 255, 255))
-            return_text_rect = return_text.get_rect(center=self.return_button.center)
+            return_text_rect = return_text.get_rect(center=self.return_button_rect.center)
             screen.blit(return_text, return_text_rect)
