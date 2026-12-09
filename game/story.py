@@ -5,7 +5,7 @@ import pygame
 import math
 
 # import game modules
-from .abilities import MetalObject, CheckpointRunes
+from .adventure import MetalObject, CheckpointRunes
 from .bots import GunBot, ElementalBot, HealerBot
 from .goons import DummyGoon, PatrollingGoon
 from .helper import wrap_text, dynamic_text, render_text
@@ -91,56 +91,6 @@ class CutScene():
         next_text = dynamic_text(self.font_cache, self.text_cache, "Next", 90, 50, (255, 255, 255))
         next_text_rect = next_text.get_rect(center=self.next_button_rect.center)
         screen.blit(next_text, next_text_rect)
-
-# ------------------------------
-# CHAPTER 1 CLASSES
-# ------------------------------
-
-class IntroCutScene(CutScene):
-    def __init__(self, fonts, font_cache, saved_data):
-        super().__init__(fonts, font_cache, saved_data)
-
-        # script for the cutscene with images and dialogue lines
-        self.script = [
-            {
-                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_1.png").convert_alpha(), 2),
-                "lines": [
-                    "Long ago ... ",
-                    "... like two months ago ...",
-                    "... the earth was just there."
-                ]
-            },
-            {
-                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_2.png").convert_alpha(), 2),
-                "lines": [
-                    "But then the aliens attacked!",
-                    "Aliens robots with technology much more advanced than humans."
-                ]
-            },
-            {
-                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_3.png").convert_alpha(), 2),
-                "lines": [
-                    "They destroyed many cities and caused much chaos.",
-                    "But all hope was not lost ..."
-                ]
-            },
-            {
-                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_4.png").convert_alpha(), 2),
-                "lines": [
-                    "... as the humans have discovered magic!"
-                ]
-            },
-            {
-                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_5.png").convert_alpha(), 2),
-                "lines": [
-                    "Scientists and engineers have studied and discovered how to infuse magic into technology.",
-                    "With this new technology, humans can create something powerful to fight back!"
-                ]
-            }
-        ]
-
-        # next scene after the cutscene is done
-        self.next_scene = lambda: TutorialBattleScene(self.fonts, self.font_cache, self.saved_data)
 
 class BattleScene():
     def __init__(self, fonts, font_cache):
@@ -351,6 +301,244 @@ class BattleScene():
             temp_box_color = (50, 50, 50)
         pygame.draw.rect(screen, temp_box_color, (20, 620, 60, 90))
         pygame.draw.rect(screen, (255, 255, 255), (20, 620, 60, 90), 3)
+
+class AdventureScene():
+    def __init__(self, fonts, font_cache, player_bots, gears):
+        # scene texts
+        self.fonts = fonts
+        self.font_cache = font_cache
+        self.text_cache = {}
+
+        # get player bots and gears from previous scene
+        self.player_bots = player_bots
+        self.gears = gears
+
+        # initial list of effects
+        self.active_effects = []
+
+        # initial variables for party selection
+        self.party_selected = "All Bots"
+        self.party_menu_open = False
+
+        # initial variables for bots movement
+        self.speed = 5
+        self.moving = False
+
+        # all bots menu rectangle
+        self.all_bots_menu_rect = pygame.Rect(330, 200, 120, 150)
+
+        # load stuff for debugging
+        #self.gun_bot = GunBot(250, 150)
+        #self.healer_bot = HealerBot(250, 350)
+        #self.player_bots = [self.gun_bot, self.healer_bot]
+        #for bot in self.player_bots:
+        #    bot.load_images()
+
+    def handle_input(self, events):
+        for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+                # handle party menu selection
+                if self.party_menu_open:
+
+                    # handle selection of All Bots
+                    if self.all_bots_menu_rect.collidepoint(event.pos):
+                        self.party_selected = "All Bots"
+                        self.party_rect.width = 100
+                        self.party_menu_open = False
+                        self.moving = True
+
+                        # check if the bots are stuck in a wall and move them left a bit
+                        for wall in self.walls:
+                            if self.party_rect.clipline(wall):
+                                self.party_rect.x -= 50
+                                break
+
+                        # check if the bots are still stuck in a wall and reset their position
+                        for wall in self.walls:
+                            if self.party_rect.clipline(wall):
+                                self.party_rect.topleft = self.starting_position
+
+                                # text animation to let the player know the bots were stuck
+                                text = "Stuck! Resetting position!"
+                                text_width = self.fonts[24].size(text)[0]
+                                text_height = self.fonts[24].size(text)[1]
+                                text_x = self.party_rect.centerx - text_width // 2
+                                text_y = self.party_rect.centery - text_height // 2
+                                self.active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
+                                break
+
+                        return True
+                    
+                    # handle selection of individual bots
+                    for i, bot in enumerate(self.player_bots):
+                        bot_menu_rect = pygame.Rect(470 + i * 140, 200, 120, 150)
+                        if bot_menu_rect.collidepoint(event.pos):
+                            self.party_selected = bot.name
+                            self.party_rect.width = 50
+                            self.party_menu_open = False
+                            self.moving = True
+                            return True
+
+                # open part menu when clicked on the bots
+                elif self.party_rect.collidepoint(event.pos):
+                    self.party_menu_open = True
+                    self.moving = False
+                    return True
+            
+        return False
+
+    def update(self):
+        # calculate movement towards mouse position
+        mouse_pos = pygame.mouse.get_pos()
+        dx = mouse_pos[0] - self.party_rect.centerx
+        dy = mouse_pos[1] - self.party_rect.centery
+        distance = math.hypot(dx, dy)
+        speed = min(self.speed, distance)
+
+        # move the bots towards the mouse position when moving is enabled
+        if self.moving and distance > 0:
+            move_x = round(dx / distance * speed)
+            move_y = round(dy / distance * speed)
+            
+            # check for wall collisions and adjust position accordingly for x
+            self.party_rect.x += move_x
+            for wall in self.walls:
+                if self.party_rect.clipline(wall):
+                    self.party_rect.x -= move_x
+                    break
+
+            # check for wall collisions and adjust position accordingly for y
+            self.party_rect.y += move_y
+            for wall in self.walls:
+                if self.party_rect.clipline(wall):
+                    self.party_rect.y -= move_y
+                    break
+
+        # update and remove effects
+        for effect in self.active_effects[:]:
+            effect.update()
+            if not effect.active:
+                self.active_effects.remove(effect)
+
+    def draw(self, screen):
+        mouse_pos = pygame.mouse.get_pos()
+
+        # draw mouse position for debugging
+        #text = render_text(self.fonts, self.text_cache, 24, f"Mouse: {mouse_pos}", (255, 255, 255))
+        #screen.blit(text, (500, 100))
+
+        # draw all bots if it is selected
+        if self.party_selected == "All Bots":
+            bot_image_rect_1 = self.player_bots[0].mini_image.get_rect(center=(self.party_rect.centerx - 25, self.party_rect.centery))
+            bot_image_rect_2 = self.player_bots[1].mini_image.get_rect(center=(self.party_rect.centerx + 25, self.party_rect.centery))
+            screen.blit(self.player_bots[0].mini_image, bot_image_rect_1)
+            screen.blit(self.player_bots[1].mini_image, bot_image_rect_2)
+
+        # draw individual bot based on the selected bot
+        else:
+            for bot in self.player_bots:
+                if bot.name == self.party_selected:
+                    bot_image_rect = bot.mini_image.get_rect(center=self.party_rect.center)
+                    screen.blit(bot.mini_image, bot_image_rect)
+                    break
+
+        # draw party menu if it is open
+        if self.party_menu_open:
+
+            # draw party menu box
+            pygame.draw.rect(screen, (0, 0, 0), (310, 180, 580, 360), 0, 10)
+            pygame.draw.rect(screen, (5, 220, 255), (310, 180, 580, 360), 3, 10)
+
+            # draw all bots menu box
+            if self.all_bots_menu_rect.collidepoint(mouse_pos):
+                menu_color = (100, 100, 100)
+            else:
+                menu_color = (50, 50, 50)
+            pygame.draw.rect(screen, menu_color, self.all_bots_menu_rect, 0, 10)
+            pygame.draw.rect(screen, (5, 220, 255), self.all_bots_menu_rect, 3, 10)
+
+            # draw all bots menu text
+            menu_text = dynamic_text(self.font_cache, self.text_cache, "All Bots", 100, 30, (255, 255, 255))
+            menu_text_rect = menu_text.get_rect(center=(self.all_bots_menu_rect.centerx, self.all_bots_menu_rect.y + 25))
+            screen.blit(menu_text, menu_text_rect)
+
+            # draw all bots images
+            bot_image_rect_1 = self.player_bots[0].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx - 20, self.all_bots_menu_rect.y + 85))
+            bot_image_rect_2 = self.player_bots[1].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx + 20, self.all_bots_menu_rect.y + 85))
+            screen.blit(self.player_bots[0].mini_image, bot_image_rect_1)
+            screen.blit(self.player_bots[1].mini_image, bot_image_rect_2)
+
+            # draw individual bot menu boxes
+            for i, bot in enumerate(self.player_bots):
+
+                # draw bot menu box
+                bot_menu_rect = pygame.Rect(470 + i * 140, 200, 120, 150)
+                if bot_menu_rect.collidepoint(mouse_pos):
+                    menu_color = bot.button_hover_color
+                else:
+                    menu_color = bot.button_color
+                pygame.draw.rect(screen, menu_color, bot_menu_rect, 0, 10)
+                pygame.draw.rect(screen, (5, 220, 255), bot_menu_rect, 3, 10)
+
+                # draw bot menu text
+                bot_text = dynamic_text(self.font_cache, self.text_cache, bot.name, 100, 30, (255, 255, 255))
+                bot_text_rect = bot_text.get_rect(center=(bot_menu_rect.centerx, bot_menu_rect.y + 25))
+                screen.blit(bot_text, bot_text_rect)
+
+                # draw bot image
+                bot_image_rect = bot.idle_images[2].get_rect(center=(bot_menu_rect.centerx, bot_menu_rect.y + 85))
+                screen.blit(bot.idle_images[2], bot_image_rect)
+
+# ------------------------------
+# CHAPTER 1 CLASSES
+# ------------------------------
+
+class IntroCutScene(CutScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # script for the cutscene with images and dialogue lines
+        self.script = [
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_1.png").convert_alpha(), 2),
+                "lines": [
+                    "Long ago ... ",
+                    "... like two months ago ...",
+                    "... the earth was just there."
+                ]
+            },
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_2.png").convert_alpha(), 2),
+                "lines": [
+                    "But then the aliens attacked!",
+                    "Aliens robots with technology much more advanced than humans."
+                ]
+            },
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_3.png").convert_alpha(), 2),
+                "lines": [
+                    "They destroyed many cities and caused much chaos.",
+                    "But all hope was not lost ..."
+                ]
+            },
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_4.png").convert_alpha(), 2),
+                "lines": [
+                    "... as the humans have discovered magic!"
+                ]
+            },
+            {
+                "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_5.png").convert_alpha(), 2),
+                "lines": [
+                    "Scientists and engineers have studied and discovered how to infuse magic into technology.",
+                    "With this new technology, humans can create something powerful to fight back!"
+                ]
+            }
+        ]
+
+        # next scene after the cutscene is done
+        self.next_scene = lambda: TutorialBattleScene(self.fonts, self.font_cache, self.saved_data)
 
 class TutorialBattleScene(BattleScene):
     def __init__(self, fonts, font_cache, saved_data):
@@ -725,194 +913,6 @@ class TutorialBattleScene(BattleScene):
             next_text = dynamic_text(self.font_cache, self.text_cache, "Next", 90, 50, (255, 255, 255))
             next_text_rect = next_text.get_rect(center=step["input_box"].center)
             screen.blit(next_text, next_text_rect)
-
-class AdventureScene():
-    def __init__(self, fonts, font_cache, player_bots, gears):
-        # scene texts
-        self.fonts = fonts
-        self.font_cache = font_cache
-        self.text_cache = {}
-
-        # get player bots and gears from previous scene
-        self.player_bots = player_bots
-        self.gears = gears
-
-        # initial list of effects
-        self.active_effects = []
-
-        # initial variables for party selection
-        self.party_selected = "All Bots"
-        self.party_menu_open = False
-
-        # initial variables for bots movement
-        self.speed = 5
-        self.moving = False
-
-        # all bots menu rectangle
-        self.all_bots_menu_rect = pygame.Rect(330, 200, 120, 150)
-
-        # load stuff for debugging
-        #self.gun_bot = GunBot(250, 150)
-        #self.healer_bot = HealerBot(250, 350)
-        #self.player_bots = [self.gun_bot, self.healer_bot]
-        #for bot in self.player_bots:
-        #    bot.load_images()
-
-    def handle_input(self, events):
-        for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-
-                # handle party menu selection
-                if self.party_menu_open:
-
-                    # handle selection of All Bots
-                    if self.all_bots_menu_rect.collidepoint(event.pos):
-                        self.party_selected = "All Bots"
-                        self.party_rect.width = 100
-                        self.party_menu_open = False
-                        self.moving = True
-
-                        # check if the bots are stuck in a wall and move them left a bit
-                        for wall in self.walls:
-                            if self.party_rect.clipline(wall):
-                                self.party_rect.x -= 50
-                                break
-
-                        # check if the bots are still stuck in a wall and reset their position
-                        for wall in self.walls:
-                            if self.party_rect.clipline(wall):
-                                self.party_rect.topleft = self.starting_position
-
-                                # text animation to let the player know the bots were stuck
-                                text = "Stuck! Resetting position!"
-                                text_width = self.fonts[24].size(text)[0]
-                                text_height = self.fonts[24].size(text)[1]
-                                text_x = self.party_rect.centerx - text_width // 2
-                                text_y = self.party_rect.centery - text_height // 2
-                                self.active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
-                                break
-
-                        return True
-                    
-                    # handle selection of individual bots
-                    for i, bot in enumerate(self.player_bots):
-                        bot_menu_rect = pygame.Rect(470 + i * 140, 200, 120, 150)
-                        if bot_menu_rect.collidepoint(event.pos):
-                            self.party_selected = bot.name
-                            self.party_rect.width = 50
-                            self.party_menu_open = False
-                            self.moving = True
-                            return True
-
-                # open part menu when clicked on the bots
-                elif self.party_rect.collidepoint(event.pos):
-                    self.party_menu_open = True
-                    self.moving = False
-                    return True
-            
-        return False
-
-    def update(self):
-        # calculate movement towards mouse position
-        mouse_pos = pygame.mouse.get_pos()
-        dx = mouse_pos[0] - self.party_rect.centerx
-        dy = mouse_pos[1] - self.party_rect.centery
-        distance = math.hypot(dx, dy)
-        speed = min(self.speed, distance)
-
-        # move the bots towards the mouse position when moving is enabled
-        if self.moving and distance > 0:
-            move_x = round(dx / distance * speed)
-            move_y = round(dy / distance * speed)
-            
-            # check for wall collisions and adjust position accordingly for x
-            self.party_rect.x += move_x
-            for wall in self.walls:
-                if self.party_rect.clipline(wall):
-                    self.party_rect.x -= move_x
-                    break
-
-            # check for wall collisions and adjust position accordingly for y
-            self.party_rect.y += move_y
-            for wall in self.walls:
-                if self.party_rect.clipline(wall):
-                    self.party_rect.y -= move_y
-                    break
-
-        # update and remove effects
-        for effect in self.active_effects[:]:
-            effect.update()
-            if not effect.active:
-                self.active_effects.remove(effect)
-
-    def draw(self, screen):
-        mouse_pos = pygame.mouse.get_pos()
-
-        # draw mouse position for debugging
-        #text = render_text(self.fonts, self.text_cache, 24, f"Mouse: {mouse_pos}", (255, 255, 255))
-        #screen.blit(text, (500, 100))
-
-        # draw all bots if it is selected
-        if self.party_selected == "All Bots":
-            bot_image_rect_1 = self.player_bots[0].mini_image.get_rect(center=(self.party_rect.centerx - 25, self.party_rect.centery))
-            bot_image_rect_2 = self.player_bots[1].mini_image.get_rect(center=(self.party_rect.centerx + 25, self.party_rect.centery))
-            screen.blit(self.player_bots[0].mini_image, bot_image_rect_1)
-            screen.blit(self.player_bots[1].mini_image, bot_image_rect_2)
-
-        # draw individual bot based on the selected bot
-        else:
-            for bot in self.player_bots:
-                if bot.name == self.party_selected:
-                    bot_image_rect = bot.mini_image.get_rect(center=self.party_rect.center)
-                    screen.blit(bot.mini_image, bot_image_rect)
-                    break
-
-        # draw party menu if it is open
-        if self.party_menu_open:
-
-            # draw party menu box
-            pygame.draw.rect(screen, (0, 0, 0), (310, 180, 580, 360), 0, 10)
-            pygame.draw.rect(screen, (5, 220, 255), (310, 180, 580, 360), 3, 10)
-
-            # draw all bots menu box
-            if self.all_bots_menu_rect.collidepoint(mouse_pos):
-                menu_color = (100, 100, 100)
-            else:
-                menu_color = (50, 50, 50)
-            pygame.draw.rect(screen, menu_color, self.all_bots_menu_rect, 0, 10)
-            pygame.draw.rect(screen, (5, 220, 255), self.all_bots_menu_rect, 3, 10)
-
-            # draw all bots menu text
-            menu_text = dynamic_text(self.font_cache, self.text_cache, "All Bots", 100, 30, (255, 255, 255))
-            menu_text_rect = menu_text.get_rect(center=(self.all_bots_menu_rect.centerx, self.all_bots_menu_rect.y + 25))
-            screen.blit(menu_text, menu_text_rect)
-
-            # draw all bots images
-            bot_image_rect_1 = self.player_bots[0].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx - 20, self.all_bots_menu_rect.y + 85))
-            bot_image_rect_2 = self.player_bots[1].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx + 20, self.all_bots_menu_rect.y + 85))
-            screen.blit(self.player_bots[0].mini_image, bot_image_rect_1)
-            screen.blit(self.player_bots[1].mini_image, bot_image_rect_2)
-
-            # draw individual bot menu boxes
-            for i, bot in enumerate(self.player_bots):
-
-                # draw bot menu box
-                bot_menu_rect = pygame.Rect(470 + i * 140, 200, 120, 150)
-                if bot_menu_rect.collidepoint(mouse_pos):
-                    menu_color = bot.button_hover_color
-                else:
-                    menu_color = bot.button_color
-                pygame.draw.rect(screen, menu_color, bot_menu_rect, 0, 10)
-                pygame.draw.rect(screen, (5, 220, 255), bot_menu_rect, 3, 10)
-
-                # draw bot menu text
-                bot_text = dynamic_text(self.font_cache, self.text_cache, bot.name, 100, 30, (255, 255, 255))
-                bot_text_rect = bot_text.get_rect(center=(bot_menu_rect.centerx, bot_menu_rect.y + 25))
-                screen.blit(bot_text, bot_text_rect)
-
-                # draw bot image
-                bot_image_rect = bot.idle_images[2].get_rect(center=(bot_menu_rect.centerx, bot_menu_rect.y + 85))
-                screen.blit(bot.idle_images[2], bot_image_rect)
 
 class LabScene(AdventureScene):
     def __init__(self, fonts, font_cache, player_bots, gears):
