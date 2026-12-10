@@ -126,7 +126,7 @@ class Goon(Character):
         if self.visual_health > 0:
 
             # draw boxes for number of ice hits and how many needed
-            if self.ice_hits > 0:
+            if elemental_bot and self.ice_hits > 0:
                 for i in range(elemental_bot.actions[1]["ice_hits_needed"]):
                     if elemental_bot.actions[1]["ice_hits_needed"] == 3:
                         box_x_offset = 28

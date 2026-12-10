@@ -259,6 +259,9 @@ class GunBot(StoryBot):
                 "projectile_offset": (35, -18)
             }
         ]
+
+        # inital gun bot aiming setup
+        self.reset_gun_aiming()
     
     def perform_action(self, active_effects, target_char, chosen_action):
         # perform action on target character based on which action is chosen

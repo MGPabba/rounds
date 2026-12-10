@@ -1,4 +1,4 @@
-# abilities.py
+# adventure.py
 
 # import libraries
 import pygame

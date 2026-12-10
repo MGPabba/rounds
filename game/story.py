@@ -6,11 +6,12 @@ import math
 
 # import game modules
 from .adventure import MetalObject, CheckpointRunes
-from .bots import GunBot, ElementalBot, HealerBot
+from .bots import GunBot, HealerBot
 from .goons import DummyGoon, PatrollingGoon
 from .helper import wrap_text, dynamic_text, render_text
-from .battle import ActionBox, LoreBox, PlayerZone, EnemyZone, Execution
-from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, HealProjectile, GlitchyHealProjectile
+from .battle import SystemBox, Execution
+from .effects import FloatingText
+from .scenes import MainMenuScene, BattleScene
 
 # ------------------------------
 # BASE SCENE CLASSES
@@ -92,215 +93,134 @@ class CutScene():
         next_text_rect = next_text.get_rect(center=self.next_button_rect.center)
         screen.blit(next_text, next_text_rect)
 
-class BattleScene():
-    def __init__(self, fonts, font_cache):
-        # scene texts
-        self.fonts = fonts
-        self.font_cache = font_cache
-        self.text_cache = {}
+class StoryBattleScene(BattleScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # saved game data
+        if self.saved_data["story_mode"]["current_scene"]["player_bots"]:
+            self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
+            self.gun_bot = self.player_bots[0]
+            self.healer_bot = self.player_bots[1]
+        self.gears = self.saved_data["story_mode"]["current_scene"]["gears"]
+
+        # scene music
+        self.music_path = "assets/story/battle/battle_music.ogg"
+        self.saved_data["story_mode"]["current_scene"]["music_path"] = self.music_path
+        pygame.mixer.music.load(self.music_path)
+        pygame.mixer.music.play(-1)
 
         # create game elements
-        self.action_box = ActionBox()
-        self.lore_box = LoreBox()
-        self.player_zone = PlayerZone()
-        self.enemy_zone = EnemyZone()
-        self.execution = Execution()
+        self.system_box = SystemBox("Story")
+        self.execution = Execution("Story")
 
-        # create player bots to not crash
-        self.elemental_bot = ElementalBot(0, 0)
-
-        # initial list of effects
-        self.active_effects = []
-    
-        # initial variables for player turn
-        self.battle_state = "Player Turn"
-        self.previous_battle_state = "Player Turn"
-        self.active_bot = None
-        self.chosen_action = None
-    
-        # initial variables related to lore box
-        self.inspecting_character = None
-        self.lore_height = 0
-        self.lore_scroll = 0.0
-        self.lore_target_scroll = 0.0
-    
         # initial variables for game progression
-        self.gears = 0
-        self.rounds = 1
+        self.battle_over = False
+
+        # create variables to not crash
+        self.elemental_bot = None
+        self.all_bots = None
+        self.bot_upgrades = None
+        self.enemy_slots = None
 
     def handle_input(self, events):
-        # dont allow any input if the game is over
+        # dont allow any other input if the game is over
         if self.battle_state == "Game Over":
+            for event in events:
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.system_box.reset_button_rect.collidepoint(event.pos):
+                    self.select_button_sound.play()
+
+                    # respawn to the last checkpoint
+                    if self.saved_data["story_mode"]["checkpoint"]["scene"]:
+                        # temp until saving is actually added
+                        self.saved_data["story_mode"]["current_scene"]["scene"] = None
+                        self.saved_data["story_mode"]["current_scene"]["music_path"] = None
+                        self.saved_data["story_mode"]["current_scene"]["player_bots"] = []
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = 0
+                        return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
+
+                    # return to the main menu if there is no checkpoint save
+                    else:
+                        self.saved_data["story_mode"]["current_scene"]["scene"] = None
+                        self.saved_data["story_mode"]["current_scene"]["music_path"] = None
+                        self.saved_data["story_mode"]["current_scene"]["player_bots"] = []
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = 0
+                        return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
+                    
             return self
 
+        # handle confirmation popup events
         for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.battle_state == "Confirm Popup":
 
-            # handles mouse clicks
-            if event.type == pygame.MOUSEBUTTONDOWN:
+                # return to the main menu with saved scene
+                if self.system_box.confirm_button_rect.collidepoint(event.pos):
+                    self.select_button_sound.play()
+                    self.battle_state = self.previous_battle_state
+                    self.system_box.popup = None
+                    self.saved_data["story_mode"]["current_scene"]["scene"] = self
+                    return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
 
-                # update target scroll based on mouse scroll
-                self.lore_target_scroll = self.lore_box.handle_event_scroll(event, self.lore_height, self.lore_target_scroll)
+                # return back to the game
+                elif self.system_box.cancel_button_rect.collidepoint(event.pos):
+                    self.select_button_sound.play()
+                    self.battle_state = self.previous_battle_state
+                    self.system_box.popup = None
+                    return self
 
-                # handle left mouse clicks
-                if event.button == 1:
+        # handle all other events
+        super().handle_input(events)
 
-                    # handle lore box events
-                    self.battle_state, self.previous_battle_state, self.lore_scroll, self.lore_target_scroll = self.lore_box.handle_event_click(event,
-                        self.battle_state, self.previous_battle_state,
-                        self.inspecting_character, self.lore_height, self.lore_scroll, self.lore_target_scroll)
-
-                    # handle other events when lore isn't active
-                    if self.battle_state != "Lore Expanded":
-
-                        # handle player zone, enemy zone, and action box events
-                        self.inspecting_character, self.lore_scroll, self.lore_target_scroll, self.gears = self.enemy_zone.handle_event(event, None,
-                            self.enemy_goons, self.active_effects,
-                            self.battle_state,
-                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll,
-                            self.gears)
-                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.player_zone.handle_event(event,
-                            self.player_bots,
-                            self.battle_state, self.active_bot, self.chosen_action,
-                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
-                        self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
-                            self.battle_state, self.active_bot, self.chosen_action,
-                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
-
-                        # execute the chosen action
-                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_action(event,
-                            self.player_bots, self.enemy_goons, self.active_effects,
-                            self.battle_state, self.active_bot, self.chosen_action,
-                            self.inspecting_character)
-                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_laser_action(event,
-                            self.player_bots, self.enemy_goons, self.active_effects,
-                            self.battle_state, self.active_bot, self.chosen_action,
-                            self.inspecting_character)
-
-                # handle right mouse clicks
-                elif event.button == 3:
-
-                    # close lore box
-                    if self.battle_state == "Lore Expanded":
-                        self.battle_state = self.previous_battle_state
-                        self.lore_scroll = 0
-                        self.lore_target_scroll = 0
-
-                    # deselect action, bot, or inspected character
-                    elif self.battle_state != "Lazer Movement":
-                        if self.chosen_action:
-                            self.chosen_action = None
-                            self.battle_state = "Player Turn"
-                        elif self.active_bot:
-                            self.inspecting_character = None
-                            self.active_bot = None
-                        elif self.inspecting_character:
-                            self.inspecting_character = None
-
-            # handles mouse release
-            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-
-                # release lazer bot movement
-                self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_laser_action(event,
-                    self.player_bots, self.enemy_goons, self.active_effects,
-                    self.battle_state, self.active_bot, self.chosen_action,
-                    self.inspecting_character)
-
-            # handles key presses
-            elif event.type == pygame.KEYDOWN:
-
-                # handle action box events
-                if self.battle_state not in ["Lore Expanded", "Lazer Movement"]:
-                    self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
-                        self.battle_state, self.active_bot, self.chosen_action,
-                        self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+        # if the battle is over, return to the next scene
+        if self.battle_over:
+            self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+            return self.next_scene()
 
         return self
 
     def update(self):
-        # change to victory if all enemies are dead
-        if self.battle_state != "Victory":
-            enemies_alive = False
-            for enemy in self.enemy_goons:
-                if enemy.real_health > 0:
-                    enemies_alive = True
-                    break
-            if not enemies_alive:
-                self.battle_state = "Victory"
-                self.active_effects.append(FloatingText((255, 255, 255), 460, 300, "Victory!"))
-                for bot in self.player_bots:
-                    bot.reset_actions()
-
-        # change to enemy turn if player turn is over and all projectiles have reached their target
-        if self.battle_state == "Player Turn Over":
-            projectiles_effects_active = False
-            for effect in self.active_effects:
-                if not isinstance(effect, FloatingText):
-                    projectiles_effects_active = True
-                    break
-            if not projectiles_effects_active:
-                self.battle_state = "Enemy Turn"
-
-        # execute enemy attacks
-        self.battle_state = self.execution.execute_enemy_attacks(self.player_bots, self.enemy_goons, self.active_effects, self.battle_state)
-
-        # change to round end if enemy turn is over and all projectiles have reached their target
-        if self.battle_state == "Enemy Turn Over":
-            projectiles_effects_active = False
-            for effect in self.active_effects:
-                if not isinstance(effect, FloatingText):
-                    projectiles_effects_active = True
-                    break
-            if not projectiles_effects_active:
-                self.battle_state = "Round End"
-
+        super().update()
+        
         # handle round end
         if self.battle_state == "Round End":
-            self.battle_state, self.gears, self.rounds = self.execution.round_end(self.player_bots, self.enemy_goons, self.active_effects, self.battle_state, self.gears, self.rounds, self.gun_bot, self.elemental_bot)
+            self.battle_state, self.lore_scroll, self.lore_target_scroll, self.gears, self.rounds = self.execution.round_end(
+                self.player_bots, self.enemy_goons, self.active_effects,
+                self.battle_state,
+                self.lore_scroll, self.lore_target_scroll,
+                self.gears, self.rounds,
+                self.gun_bot, None)
 
-        # update character animations
-        self.player_zone.update(self.player_bots, self.battle_state, self.active_bot, self.chosen_action)
-        self.enemy_zone.update(self.enemy_goons)
+class TestBattleScene(StoryBattleScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
 
-        # update and remove effects
-        for effect in self.active_effects[:]:
-            if isinstance(effect, (FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile)):
-                effect.update()
-            elif isinstance(effect, (HealProjectile, GlitchyHealProjectile)):
-                effect.update(self.active_effects)
-            else:
-                effect.update(self.player_bots, self.enemy_goons, self.active_effects)
-            if not effect.active:
-                self.active_effects.remove(effect)
+        # create player bots
+        self.gun_bot = GunBot(250, 150)
+        self.healer_bot = HealerBot(250, 350)
 
-        # update scrolling positions
-        self.lore_scroll = self.lore_box.update(self.lore_scroll, self.lore_target_scroll)
+        # create enemy goons
+        self.dummy_goon = DummyGoon(700, 250)
 
-    def draw(self, screen):
-        # background color
-        screen.fill((0, 0, 0))
+        # initial list of characters
+        self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
+        self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
+        self.enemy_goons = [self.dummy_goon]
 
-        # draw player and enemy zones
-        self.player_zone.draw(screen, self.fonts, self.text_cache, self.player_bots, self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character)
-        self.enemy_zone.draw(screen, self.fonts, self.text_cache, self.enemy_goons, self.battle_state, self.inspecting_character, self.elemental_bot)
+        # load initial character images
+        for bot in self.player_bots:
+            bot.load_images()
+        for goon in self.enemy_goons:
+            goon.load_images()
 
-        # draw bottom boxes
-        self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
-        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_scroll)
+        # next scene after the battle is done
+        self.next_scene = lambda: BlankScene(self.fonts, self.font_cache)
 
-        # draw all active effects
-        for effect in self.active_effects:
-            if isinstance(effect, FloatingText):
-                effect.draw(screen, self.fonts, self.text_cache)
-            else:
-                effect.draw(screen)
+    def update(self):
+        super().update()
 
-        # temp box
-        if self.active_bot:
-            temp_box_color = self.active_bot.box_background_color
-        else:
-            temp_box_color = (50, 50, 50)
-        pygame.draw.rect(screen, temp_box_color, (20, 620, 60, 90))
-        pygame.draw.rect(screen, (255, 255, 255), (20, 620, 60, 90), 3)
+        # check if battle is over
+        if not self.enemy_goons and not self.active_effects:
+            self.battle_over = True
 
 class AdventureScene():
     def __init__(self, fonts, font_cache, player_bots, gears):
@@ -538,7 +458,7 @@ class IntroCutScene(CutScene):
         ]
 
         # next scene after the cutscene is done
-        self.next_scene = lambda: TutorialBattleScene(self.fonts, self.font_cache, self.saved_data)
+        self.next_scene = lambda: TestBattleScene(self.fonts, self.font_cache, self.saved_data)
 
 class TutorialBattleScene(BattleScene):
     def __init__(self, fonts, font_cache, saved_data):

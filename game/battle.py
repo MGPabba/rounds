@@ -7,14 +7,17 @@ import math
 
 # import game modules
 from .helper import dynamic_text, render_text
-from .effects import FloatingText
+from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, HealProjectile, GlitchyHealProjectile
 
 # ------------------------------
 # BOTTOM BOXES
 # ------------------------------
 
 class SystemBox:
-    def __init__(self):
+    def __init__(self, mode):
+        # store the game mode
+        self.mode = mode
+
         # system box button rectangles
         self.reset_box_rect = pygame.Rect(20, 620, 60, 45)
         self.return_box_rect = pygame.Rect(20, 665, 60, 45)
@@ -22,6 +25,10 @@ class SystemBox:
         # confirmation popup button rectangles
         self.confirm_button_rect = pygame.Rect(490, 330, 100, 50)
         self.cancel_button_rect = pygame.Rect(610, 330, 100, 50)
+
+        # game over buttons
+        self.reset_button_rect = pygame.Rect(450, 400, 300, 50)
+        self.return_button_rect = pygame.Rect(450, 470, 300, 50)
 
         # sound effects
         self.select_button_sound = pygame.mixer.Sound("assets/characters/select_bottom_box_button_sound.ogg")
@@ -31,11 +38,11 @@ class SystemBox:
 
     def handle_event(self, event, battle_state, previous_battle_state):
         # dont allow clicks during certain states
-        if battle_state in ["Lore Expanded", "Shop", "Confirm Popup", "Game Over"]:
+        if battle_state in ["Lore Expanded", "Shop", "Confirm Popup", "Victory", "Game Over"]:
             return battle_state, previous_battle_state
 
         # open a confirmation popup
-        if self.reset_box_rect.collidepoint(event.pos):
+        if self.reset_box_rect.collidepoint(event.pos) and self.mode == "Endless":
             self.popup = "reset"
             previous_battle_state = battle_state
             battle_state = "Confirm Popup"
@@ -48,30 +55,51 @@ class SystemBox:
         
         return battle_state, previous_battle_state
 
-    def draw(self, screen, fonts, font_cache, text_cache, battle_state, active_bot):
+    def draw(self, screen, fonts, font_cache, text_cache, battle_state, active_bot, gears):
         mouse_pos = pygame.mouse.get_pos()
 
-        # draw reset button
-        if self.reset_box_rect.collidepoint(mouse_pos) and battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Lazer Movement", "Game Over"]:
-            if active_bot:
-                box_color = active_bot.button_color
-            else:
-                box_color = (150, 150, 150)
-        else:
+        # draw gears box in story mode
+        if self.mode == "Story":
+
+            # draw gears box
             if active_bot:
                 box_color = active_bot.box_background_color
             else:
                 box_color = (50, 50, 50)
-        pygame.draw.rect(screen, box_color, self.reset_box_rect)
+            pygame.draw.rect(screen, box_color, self.reset_box_rect)
 
-        # draw reset button text
-        reset_text = dynamic_text(font_cache, text_cache, "O", 40, 40, (255, 255, 255))
-        reset_text_rect = reset_text.get_rect(center=self.reset_box_rect.center)
-        reset_text_rect.y += 3
-        screen.blit(reset_text, reset_text_rect)
+            # draw gears text
+            gears_text = render_text(fonts, text_cache, 20, "Gears:", (255, 255, 255))
+            gears_text_rect = gears_text.get_rect(center=(self.reset_box_rect.centerx, self.reset_box_rect.centery - 9))
+            screen.blit(gears_text, gears_text_rect)
+            gears_value_text = render_text(fonts, text_cache, 24, f"{gears}", (255, 255, 255))
+            gears_value_text_rect = gears_value_text.get_rect(center=(self.reset_box_rect.centerx, self.reset_box_rect.centery + 10))
+            screen.blit(gears_value_text, gears_value_text_rect)
+
+        # draw reset button in endless mode
+        elif self.mode == "Endless":
+
+            # draw reset button
+            if self.reset_box_rect.collidepoint(mouse_pos) and battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Lazer Movement", "Game Over"]:
+                if active_bot:
+                    box_color = active_bot.button_color
+                else:
+                    box_color = (150, 150, 150)
+            else:
+                if active_bot:
+                    box_color = active_bot.box_background_color
+                else:
+                    box_color = (50, 50, 50)
+            pygame.draw.rect(screen, box_color, self.reset_box_rect)
+
+            # draw reset button text
+            reset_text = dynamic_text(font_cache, text_cache, "O", 40, 40, (255, 255, 255))
+            reset_text_rect = reset_text.get_rect(center=self.reset_box_rect.center)
+            reset_text_rect.y += 3
+            screen.blit(reset_text, reset_text_rect)
 
         # draw return button
-        if self.return_box_rect.collidepoint(mouse_pos) and battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Lazer Movement", "Game Over"]:
+        if self.return_box_rect.collidepoint(mouse_pos) and battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Lazer Movement", "Victory", "Game Over"]:
             if active_bot:
                 box_color = active_bot.button_color
             else:
@@ -133,6 +161,73 @@ class SystemBox:
             cancel_text = dynamic_text(font_cache, text_cache, "Cancel", 90, 40, (255, 255, 255))
             cancel_text_rect = cancel_text.get_rect(center=self.cancel_button_rect.center)
             screen.blit(cancel_text, cancel_text_rect)
+
+    def draw_game_over(self, screen, fonts, font_cache, text_cache, battle_state, rounds, saved_data):
+        if battle_state == "Game Over":
+            mouse_pos = pygame.mouse.get_pos()
+
+            # draw game over box background
+            if self.mode == "Endless":
+                box_rect = pygame.Rect(430, 300, 340, 240)
+            elif self.mode == "Story":
+                box_rect = pygame.Rect(430, 300, 340, 170)
+            pygame.draw.rect(screen, (25, 25, 50), box_rect)
+            pygame.draw.rect(screen, (255, 255, 255), box_rect, 3)
+
+            # draw game over text
+            game_over_text = render_text(fonts, text_cache, 40, "Game Over", (255, 255, 255))
+            game_over_text_rect = game_over_text.get_rect(center=(600, 330))
+            screen.blit(game_over_text, game_over_text_rect)
+
+            # draw survival or checkpoint text
+            if self.mode == "Endless":
+                text_size = 40
+                text = f"Survived: {rounds - 1} rounds"
+            elif self.mode == "Story":
+                text_size = 30
+                if saved_data["story_mode"]["checkpoint"]["scene"]:
+                    text = "You have a checkpoint save"
+                else:
+                    text = "You have no checkpoint save"
+            survival_text = render_text(fonts, text_cache, text_size, text, (255, 255, 255))
+            survival_text_rect = survival_text.get_rect(center=(600, 370))
+            screen.blit(survival_text, survival_text_rect)
+
+            # draw reset button
+            if self.reset_button_rect.collidepoint(mouse_pos):
+                button_color = (150, 150, 255)
+            else:
+                button_color = (100, 100, 255)
+            pygame.draw.rect(screen, button_color, self.reset_button_rect)
+            pygame.draw.rect(screen, (255, 255, 255), self.reset_button_rect, 3)
+
+            # draw reset button text
+            if self.mode == "Endless":
+                text = "Reset Endless Mode"
+            elif self.mode == "Story":
+                if saved_data["story_mode"]["checkpoint"]["scene"]:
+                    text = "Respawn to Checkpoint"
+                else:
+                    text = "Return to Main Menu"
+            reset_text = dynamic_text(font_cache, text_cache, text, 280, 40, (255, 255, 255))
+            reset_text_rect = reset_text.get_rect(center=self.reset_button_rect.center)
+            screen.blit(reset_text, reset_text_rect)
+
+            # draw second button in endless mode
+            if self.mode == "Endless":
+
+                # draw return button
+                if self.return_button_rect.collidepoint(mouse_pos):
+                    button_color = (150, 150, 255)
+                else:
+                    button_color = (100, 100, 255)
+                pygame.draw.rect(screen, button_color, self.return_button_rect)
+                pygame.draw.rect(screen, (255, 255, 255), self.return_button_rect, 3)
+
+                # draw return button text
+                return_text = dynamic_text(font_cache, text_cache, "Return to Main Menu", 280, 40, (255, 255, 255))
+                return_text_rect = return_text.get_rect(center=self.return_button_rect.center)
+                screen.blit(return_text, return_text_rect)
 
 class ActionBox:
     def __init__(self):
@@ -898,17 +993,32 @@ class PlayerZone:
             bot.update_idle_animation()
 
         # update gun aiming if active
-        player_bots[0].update_gun_aiming(active_bot, chosen_action)
+        for bot in player_bots:
+            if bot.name == "Gun Bot":
+                bot.update_gun_aiming(active_bot, chosen_action)
+                break
 
         # update lazer bot position if in movement mode
         if battle_state == "Lazer Movement":
             mouse_pos_y = pygame.mouse.get_pos()[1]
             active_bot.rect.centery = max(1, min(730, mouse_pos_y))
 
-    def draw(self, screen, fonts, text_cache, player_bots, battle_state, active_bot, chosen_action, inspecting_character):
+    def draw(self, screen, fonts, font_cache, text_cache, player_bots, enemy_goons, battle_state, active_bot, chosen_action, inspecting_character):
         # draw player bots
         for bot in player_bots:
             bot.draw(screen, fonts, text_cache, battle_state, active_bot, chosen_action, inspecting_character)
+
+        # draw gun aiming if active
+        for bot in player_bots:
+            if bot.name == "Gun Bot":
+                bot.draw_gun_aiming(screen, font_cache, text_cache, active_bot, chosen_action)
+                break
+
+        # draw lazer bot laser if active
+        for bot in player_bots:
+            if bot.name == "Lazer Bot":
+                bot.draw_laser(screen, enemy_goons, battle_state)
+                break
 
 class EnemyZone:
     def __init__(self):
@@ -1050,6 +1160,54 @@ class EnemyZone:
             goon.draw(screen, fonts, text_cache, battle_state, inspecting_character, elemental_bot)
 
 class Execution:
+    def __init__(self, mode):
+        # store the game mode
+        self.mode = mode
+
+        # sound effects
+        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
+
+    def handle_right_event(self, system_box, all_bots, bot_upgrades, battle_state, previous_battle_state, active_bot, chosen_action, inspecting_character, lore_scroll, lore_target_scroll):
+        # close shop
+        if battle_state == "Shop":
+            battle_state = previous_battle_state
+            self.right_click_sound.play()
+
+            # reset all unlock and upgrades confirmations
+            for b in all_bots:
+                b["confirm"] = False
+                for u in bot_upgrades[b["bot"].name]:
+                    u["confirm"] = False
+
+        # close lore box
+        elif battle_state == "Lore Expanded":
+            battle_state = previous_battle_state
+            lore_scroll = 0
+            lore_target_scroll = 0
+            self.right_click_sound.play()
+
+        # close confirmation popup
+        elif battle_state == "Confirm Popup":
+            battle_state = previous_battle_state
+            system_box.popup = None
+            self.right_click_sound.play()
+
+        # deselect action, bot, or inspected character
+        elif battle_state != "Lazer Movement":
+            if chosen_action:
+                chosen_action = None
+                battle_state = "Player Turn"
+                self.right_click_sound.play()
+            elif active_bot:
+                inspecting_character = None
+                active_bot = None
+                self.right_click_sound.play()
+            elif inspecting_character:
+                inspecting_character = None
+                self.right_click_sound.play()
+
+        return battle_state, previous_battle_state, active_bot, chosen_action, inspecting_character, lore_scroll, lore_target_scroll
+
     def execute_action(self, event, player_bots, enemy_goons, active_effects, battle_state, active_bot, chosen_action, inspecting_character):
         # find who can be targeted
         if battle_state == "Target Bot":
@@ -1147,14 +1305,74 @@ class Execution:
             battle_state = "Enemy Turn Over"
         return battle_state
 
-    def round_end(self, player_bots, enemy_goons, active_effects, battle_state, gears, rounds, gun_bot, elemental_bot):
+    def update_battle_state(self, player_bots, enemy_goons, active_effects, battle_state, active_bot, chosen_action, inspecting_character):
+        # change to player turn over or victory if all enemies are dead
+        enemies_alive = False
+        for enemy in enemy_goons:
+            if enemy.real_health > 0:
+                enemies_alive = True
+                break
+        if not enemies_alive:
+            if self.mode == "Endless":
+                battle_state = "Player Turn Over"
+                for bot in player_bots:
+                    bot.acted = True
+                    for action in bot.actions:
+                        action["used"] = True
+            elif self.mode == "Story" and battle_state != "Victory":
+                battle_state = "Victory"
+                active_effects.append(FloatingText((255, 255, 255), 460, 300, "Victory!"))
+                for bot in player_bots:
+                    bot.reset_actions()
+
+        # reset active bot if it is dead
+        if active_bot and (active_bot.real_health <= 0 or active_bot.frozen_rounds > 0):
+            active_bot = None
+            chosen_action = None
+            inspecting_character = None
+            if battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Game Over"]:
+                battle_state = "Player Turn"
+
+        # change to player turn over if all player bots finished their actions
+        if battle_state == "Player Turn":
+            bots_finished = True
+            for bot in player_bots:
+                if bot.real_health > 0 and not bot.acted:
+                    bots_finished = False
+                    break
+            if bots_finished:
+                battle_state = "Player Turn Over"
+        
+        # change to enemy turn if player turn is over and all projectiles have reached their target
+        if battle_state == "Player Turn Over":
+            projectiles_effects_active = False
+            for effect in active_effects:
+                if not isinstance(effect, FloatingText):
+                    projectiles_effects_active = True
+                    break
+            if not projectiles_effects_active:
+                battle_state = "Enemy Turn"
+
+        # change to round end if enemy turn is over and all projectiles have reached their target
+        if battle_state == "Enemy Turn Over":
+            projectiles_effects_active = False
+            for effect in active_effects:
+                if not isinstance(effect, FloatingText):
+                    projectiles_effects_active = True
+                    break
+            if not projectiles_effects_active:
+                battle_state = "Round End"
+
+        return battle_state, active_bot, chosen_action, inspecting_character
+
+    def round_end(self, player_bots, enemy_goons, active_effects, battle_state, lore_scroll, lore_target_scroll, gears, rounds, gun_bot, elemental_bot):
         # does fire damage to characters on fire
         for char in player_bots + enemy_goons:
             if char.real_health > 0 and char.fire_rounds > 0:
                 char.fire_rounds -= 1
                 if char in player_bots:
                     damage = 1
-                elif char in enemy_goons:
+                elif char in enemy_goons and self.mode == "Endless":
                     damage = elemental_bot.actions[0]["damage"]
                     if char.name == "Spiteful Goon":
                         char.last_attacker = elemental_bot
@@ -1162,6 +1380,18 @@ class Execution:
                     damage *= 2
                 char.real_health -= damage
                 char.take_damage(player_bots, enemy_goons, active_effects, damage, 0)
+
+        # check if game is over
+        game_end = True
+        for bot in player_bots:
+            if bot.real_health > 0:
+                game_end = False
+                break
+        if game_end:
+            lore_target_scroll = 0
+            lore_scroll = 0
+            battle_state = "Game Over"
+            return battle_state, lore_scroll, lore_target_scroll, gears, rounds
         
         # resets for next turn
         for bot in player_bots:
@@ -1176,7 +1406,7 @@ class Execution:
         rounds += 1
 
         # bonus gears every 10 rounds
-        if rounds % 10 == 0:
+        if self.mode == "Endless" and rounds % 10 == 0:
             if rounds <= 50:
                 gears += 10
                 bonus_text = "Bonus Gears: 10"
@@ -1197,4 +1427,24 @@ class Execution:
         if bots_frozen:
             battle_state = "Player Turn Over"
 
-        return battle_state, gears, rounds
+        return battle_state, lore_scroll, lore_target_scroll, gears, rounds
+
+    def update_active_effects(self, player_bots, enemy_goons, active_effects):
+        # update and remove effects
+        for effect in active_effects[:]:
+            if isinstance(effect, (FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile)):
+                effect.update()
+            elif isinstance(effect, (HealProjectile, GlitchyHealProjectile)):
+                effect.update(active_effects)
+            else:
+                effect.update(player_bots, enemy_goons, active_effects)
+            if not effect.active:
+                active_effects.remove(effect)
+
+    def draw_active_effects(self, screen, fonts, text_cache, active_effects):
+        # draw all active effects
+        for effect in active_effects:
+            if isinstance(effect, FloatingText):
+                effect.draw(screen, fonts, text_cache)
+            else:
+                effect.draw(screen)

@@ -12,9 +12,8 @@ from .goons import (
     FireGoon, IceGoon, MarkGoon, NerfGoon,
     ReductionGoon, BlockGoon, HealingGoon, HealtonGoon
 )
-from .helper import dynamic_text, render_text
+from .helper import render_text
 from .battle import SystemBox, ActionBox, LoreBox, ShopBox, ShopBar, ShopMenu, PlayerZone, EnemyZone, Execution
-from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, HealProjectile, GlitchyHealProjectile
 
 # ------------------------------
 # MAIN MENU
@@ -290,10 +289,10 @@ class MainMenuScene():
         screen.blit(lane_coming_soon_text, lane_coming_soon_text_rect)
 
 # ------------------------------
-# ENDLESS MODE
+# BASE BATTLE SCENE CLASS
 # ------------------------------
 
-class EndlessModeScene():
+class BattleScene():
     def __init__(self, fonts, font_cache, saved_data):
         # scene texts
         self.fonts = fonts
@@ -303,28 +302,168 @@ class EndlessModeScene():
         # saved game data
         self.saved_data = saved_data
 
-        # scene music and sound effects
+        # scene sound effects
+        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_button_sound.ogg")
+
+        # create game elements
+        self.action_box = ActionBox()
+        self.lore_box = LoreBox()
+        self.player_zone = PlayerZone()
+        self.enemy_zone = EnemyZone()
+
+        # initial list of effects
+        self.active_effects = []
+    
+        # initial variables for player turn
+        self.battle_state = "Player Turn"
+        self.previous_battle_state = "Player Turn"
+        self.active_bot = None
+        self.chosen_action = None
+    
+        # initial variables related to lore box
+        self.inspecting_character = None
+        self.lore_height = 0
+        self.lore_scroll = 0.0
+        self.lore_target_scroll = 0.0
+    
+        # initial variables for game progression
+        self.rounds = 1
+
+    def handle_input(self, events):
+        for event in events:
+
+            # handles mouse clicks
+            if event.type == pygame.MOUSEBUTTONDOWN:
+
+                # update target scroll based on mouse scroll
+                self.lore_target_scroll = self.lore_box.handle_event_scroll(event, self.lore_height, self.lore_target_scroll)
+
+                # handle left mouse clicks
+                if event.button == 1:
+
+                    # handle system box and lore box events
+                    self.battle_state, self.previous_battle_state = self.system_box.handle_event(event, self.battle_state, self.previous_battle_state)
+                    self.battle_state, self.previous_battle_state, self.lore_scroll, self.lore_target_scroll = self.lore_box.handle_event_click(event,
+                        self.battle_state, self.previous_battle_state,
+                        self.inspecting_character, self.lore_height, self.lore_scroll, self.lore_target_scroll)
+
+                    # handle other events when other boxes aren't active
+                    if self.battle_state not in ["Lore Expanded", "Shop", "Confirm Popup"]:
+
+                        # handle player zone, enemy zone, and action box events
+                        self.inspecting_character, self.lore_scroll, self.lore_target_scroll, self.gears = self.enemy_zone.handle_event(event,
+                            self.enemy_slots,
+                            self.enemy_goons, self.active_effects,
+                            self.battle_state,
+                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll,
+                            self.gears)
+                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.player_zone.handle_event(event,
+                            self.player_bots,
+                            self.battle_state, self.active_bot, self.chosen_action,
+                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+                        self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
+                            self.battle_state, self.active_bot, self.chosen_action,
+                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+
+                        # execute the chosen action
+                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_action(event,
+                            self.player_bots, self.enemy_goons, self.active_effects,
+                            self.battle_state, self.active_bot, self.chosen_action,
+                            self.inspecting_character)
+                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_laser_action(event,
+                            self.player_bots, self.enemy_goons, self.active_effects,
+                            self.battle_state, self.active_bot, self.chosen_action,
+                            self.inspecting_character)
+
+                # handle right mouse clicks
+                elif event.button == 3:
+
+                    # close or delsect based on the current state
+                    self.battle_state, self.previous_battle_state, self.active_bot, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.execution.handle_right_event(
+                        self.system_box,
+                        self.all_bots, self.bot_upgrades,
+                        self.battle_state, self.previous_battle_state, self.active_bot, self.chosen_action,
+                        self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+
+            # handles mouse release
+            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+
+                # release lazer bot movement
+                self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_laser_action(event,
+                    self.player_bots, self.enemy_goons, self.active_effects,
+                    self.battle_state, self.active_bot, self.chosen_action,
+                    self.inspecting_character)
+
+            # handles key presses
+            elif event.type == pygame.KEYDOWN:
+
+                # handle action box events
+                if self.battle_state not in ["Lore Expanded", "Shop", "Confirm Popup", "Lazer Movement"]:
+                    self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
+                        self.battle_state, self.active_bot, self.chosen_action,
+                        self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+
+        return self
+
+    def update(self):
+        # update battle state based on current situation
+        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.update_battle_state(
+            self.player_bots, self.enemy_goons, self.active_effects,
+            self.battle_state, self.active_bot, self.chosen_action,
+            self.inspecting_character)
+
+        # execute enemy attacks
+        self.battle_state = self.execution.execute_enemy_attacks(self.player_bots, self.enemy_goons, self.active_effects, self.battle_state)
+
+        # update character animations
+        self.player_zone.update(self.player_bots, self.battle_state, self.active_bot, self.chosen_action)
+        self.enemy_zone.update(self.enemy_goons)
+
+        # update and remove effects
+        self.execution.update_active_effects(self.player_bots, self.enemy_goons, self.active_effects)
+
+        # update scrolling positions
+        self.lore_scroll = self.lore_box.update(self.lore_scroll, self.lore_target_scroll)
+
+    def draw(self, screen):
+        # background color
+        screen.fill((0, 0, 0))
+
+        # draw player and enemy zones
+        self.player_zone.draw(screen, self.fonts, self.font_cache, self.text_cache, self.player_bots, self.enemy_goons, self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character)
+        self.enemy_zone.draw(screen, self.fonts, self.text_cache, self.enemy_goons, self.battle_state, self.inspecting_character, self.elemental_bot)
+
+        # draw bottom boxes
+        self.system_box.draw(screen, self.fonts, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.gears)
+        self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
+        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_scroll)
+
+        # draw effects
+        self.execution.draw_active_effects(screen, self.fonts, self.text_cache, self.active_effects)
+
+        # draw game over box if the game is over
+        self.system_box.draw_game_over(screen, self.fonts, self.font_cache, self.text_cache, self.battle_state, self.rounds, self.saved_data)
+
+# ------------------------------
+# ENDLESS MODE
+# ------------------------------
+
+class EndlessModeScene(BattleScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # scene music
         self.music_path = "assets/endless/endless_music.ogg"
         self.saved_data["endless_mode"]["music_path"] = self.music_path
         pygame.mixer.music.load(self.music_path)
         pygame.mixer.music.play(-1)
-        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
-        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_button_sound.ogg")
-
-        # game over buttons
-        self.reset_button_rect = pygame.Rect(450, 400, 300, 50)
-        self.return_button_rect = pygame.Rect(450, 470, 300, 50)
 
         # create game elements
-        self.system_box = SystemBox()
-        self.action_box = ActionBox()
-        self.lore_box = LoreBox()
+        self.system_box = SystemBox("Endless")
         self.shop_box = ShopBox()
         self.shop_bar = ShopBar()
         self.shop_menu = ShopMenu()
-        self.player_zone = PlayerZone()
-        self.enemy_zone = EnemyZone()
-        self.execution = Execution()
+        self.execution = Execution("Endless")
 
         # create player bots
         self.gun_bot = GunBot(200, 100)
@@ -642,22 +781,9 @@ class EndlessModeScene():
             {"goon": HealtonGoon, "round": 10, "weight": 2}
         ]
 
-        # initial list of characters and effects
+        # initial list of characters
         self.player_bots = [self.gun_bot, self.rico_bot]
         self.enemy_goons = []
-        self.active_effects = []
-    
-        # initial variables for player turn
-        self.battle_state = "Player Turn"
-        self.previous_battle_state = "Player Turn"
-        self.active_bot = None
-        self.chosen_action = None
-    
-        # initial variables related to lore box
-        self.inspecting_character = None
-        self.lore_height = 0
-        self.lore_scroll = 0.0
-        self.lore_target_scroll = 0.0
     
         # initial variables related to shop
         self.menu_height = 0
@@ -673,9 +799,6 @@ class EndlessModeScene():
             bot["bot"].load_images()
         for goon in self.goon_types:
             goon["goon"].load_images()
-
-        # inital gun bot aiming setup
-        self.gun_bot.reset_gun_aiming()
 
         # spawn two basic goons at the start of the game in random empty slots
         for _ in range(2):
@@ -709,13 +832,13 @@ class EndlessModeScene():
                 if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
 
                     # reset the endless mode
-                    if self.reset_button_rect.collidepoint(event.pos):
+                    if self.system_box.reset_button_rect.collidepoint(event.pos):
                         self.select_button_sound.play()
                         self.saved_data["endless_mode"]["scene"] = None
                         return EndlessModeScene(self.fonts, self.font_cache, self.saved_data)
 
-                    # return to the main menu with saved scene
-                    elif self.return_button_rect.collidepoint(event.pos):
+                    # return to the main menu
+                    elif self.system_box.return_button_rect.collidepoint(event.pos):
                         self.select_button_sound.play()
                         self.saved_data["endless_mode"]["scene"] = None
                         return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
@@ -728,14 +851,10 @@ class EndlessModeScene():
             if event.type == pygame.MOUSEBUTTONDOWN:
 
                 # update target scroll based on mouse scroll
-                self.lore_target_scroll = self.lore_box.handle_event_scroll(event, self.lore_height, self.lore_target_scroll)
                 self.menu_target_scroll = self.shop_menu.handle_event_scroll(event, self.battle_state, self.menu_height, self.menu_target_scroll)
 
                 # handle left mouse clicks
                 if event.button == 1:
-
-                    # handle system box events
-                    self.battle_state, self.previous_battle_state = self.system_box.handle_event(event, self.battle_state, self.previous_battle_state)
 
                     # handle confirmation popup events
                     if self.battle_state == "Confirm Popup":
@@ -763,11 +882,6 @@ class EndlessModeScene():
                             self.system_box.popup = None
                             return self
 
-                    # handle lore box events
-                    self.battle_state, self.previous_battle_state, self.lore_scroll, self.lore_target_scroll = self.lore_box.handle_event_click(event,
-                        self.battle_state, self.previous_battle_state,
-                        self.inspecting_character, self.lore_height, self.lore_scroll, self.lore_target_scroll)
-
                     # handle shop box events
                     self.battle_state, self.previous_battle_state = self.shop_box.handle_event(event, self.all_bots, self.bot_upgrades, self.battle_state, self.previous_battle_state)
 
@@ -781,256 +895,34 @@ class EndlessModeScene():
                             self.menu_scroll,
                             self.gears, self.rounds)
 
-                    # handle other events when lore and shop aren't active
-                    elif self.battle_state not in ["Lore Expanded", "Shop", "Confirm Popup"]:
-
-                        # handle player zone, enemy zone, and action box events
-                        self.inspecting_character, self.lore_scroll, self.lore_target_scroll, self.gears = self.enemy_zone.handle_event(event,
-                            self.enemy_slots,
-                            self.enemy_goons, self.active_effects,
-                            self.battle_state,
-                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll,
-                            self.gears)
-                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.player_zone.handle_event(event,
-                            self.player_bots,
-                            self.battle_state, self.active_bot, self.chosen_action,
-                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
-                        self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
-                            self.battle_state, self.active_bot, self.chosen_action,
-                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
-
-                        # execute the chosen action
-                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_action(event,
-                            self.player_bots, self.enemy_goons, self.active_effects,
-                            self.battle_state, self.active_bot, self.chosen_action,
-                            self.inspecting_character)
-                        self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_laser_action(event,
-                            self.player_bots, self.enemy_goons, self.active_effects,
-                            self.battle_state, self.active_bot, self.chosen_action,
-                            self.inspecting_character)
-
-                # handle right mouse clicks
-                elif event.button == 3:
-
-                    # close shop
-                    if self.battle_state == "Shop":
-                        self.battle_state = self.previous_battle_state
-                        self.right_click_sound.play()
-
-                        # reset all unlock and upgrades confirmations
-                        for b in self.all_bots:
-                            b["confirm"] = False
-                            for u in self.bot_upgrades[b["bot"].name]:
-                                u["confirm"] = False
-
-                    # close lore box
-                    elif self.battle_state == "Lore Expanded":
-                        self.battle_state = self.previous_battle_state
-                        self.lore_scroll = 0
-                        self.lore_target_scroll = 0
-                        self.right_click_sound.play()
-
-                    # close confirmation popup
-                    elif self.battle_state == "Confirm Popup":
-                        self.battle_state = self.previous_battle_state
-                        self.system_box.popup = None
-                        self.right_click_sound.play()
-
-                    # deselect action, bot, or inspected character
-                    elif self.battle_state != "Lazer Movement":
-                        if self.chosen_action:
-                            self.chosen_action = None
-                            self.battle_state = "Player Turn"
-                            self.right_click_sound.play()
-                        elif self.active_bot:
-                            self.inspecting_character = None
-                            self.active_bot = None
-                            self.right_click_sound.play()
-                        elif self.inspecting_character:
-                            self.inspecting_character = None
-                            self.right_click_sound.play()
-
-            # handles mouse release
-            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-
-                # release lazer bot movement
-                self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_laser_action(event,
-                    self.player_bots, self.enemy_goons, self.active_effects,
-                    self.battle_state, self.active_bot, self.chosen_action,
-                    self.inspecting_character)
-
-            # handles key presses
-            elif event.type == pygame.KEYDOWN:
-
-                # handle action box events
-                if self.battle_state not in ["Lore Expanded", "Shop", "Confirm Popup", "Lazer Movement"]:
-                    self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
-                        self.battle_state, self.active_bot, self.chosen_action,
-                        self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+        # handle all other events
+        super().handle_input(events)
 
         return self
 
     def update(self):
-        # change to player turn over if all enemies are dead
-        enemies_alive = False
-        for enemy in self.enemy_goons:
-            if enemy.real_health > 0:
-                enemies_alive = True
-                break
-        if not enemies_alive:
-            self.battle_state = "Player Turn Over"
-            for bot in self.player_bots:
-                bot.acted = True
-                for action in bot.actions:
-                    action["used"] = True
-
-        # reset active bot if it is dead
-        if self.active_bot and (self.active_bot.real_health <= 0 or self.active_bot.frozen_rounds > 0):
-            self.active_bot = None
-            self.chosen_action = None
-            self.inspecting_character = None
-            if self.battle_state not in ["Shop", "Confirm Popup", "Lore Expanded", "Game Over"]:
-                self.battle_state = "Player Turn"
-
-        # change to player turn over if all player bots finished their actions
-        if self.battle_state == "Player Turn":
-            bots_finished = True
-            for bot in self.player_bots:
-                if bot.real_health > 0 and not bot.acted:
-                    bots_finished = False
-                    break
-            if bots_finished:
-                self.battle_state = "Player Turn Over"
+        super().update()
         
-        # change to enemy turn if player turn is over and all projectiles have reached their target
-        if self.battle_state == "Player Turn Over":
-            projectiles_effects_active = False
-            for effect in self.active_effects:
-                if not isinstance(effect, FloatingText):
-                    projectiles_effects_active = True
-                    break
-            if not projectiles_effects_active:
-                self.battle_state = "Enemy Turn"
-
-        # execute enemy attacks
-        self.battle_state = self.execution.execute_enemy_attacks(self.player_bots, self.enemy_goons, self.active_effects, self.battle_state)
-
-        # change to round end if enemy turn is over and all projectiles have reached their target
-        if self.battle_state == "Enemy Turn Over":
-            projectiles_effects_active = False
-            for effect in self.active_effects:
-                if not isinstance(effect, FloatingText):
-                    projectiles_effects_active = True
-                    break
-            if not projectiles_effects_active:
-                self.battle_state = "Round End"
-
         # handle round end and spawn new goons
         if self.battle_state == "Round End":
-            if self.rounds > self.saved_data["endless_mode"]["rounds_survived"]:
-                self.saved_data["endless_mode"]["rounds_survived"] = self.rounds
-            self.battle_state, self.gears, self.rounds = self.execution.round_end(self.player_bots, self.enemy_goons, self.active_effects, self.battle_state, self.gears, self.rounds, self.gun_bot, self.elemental_bot)
-            self.gears = self.enemy_zone.spawn_goons(self.enemy_slots, self.goon_types, self.enemy_goons, self.active_effects, self.gears, self.rounds)
-
-        # check if game is over
-        game_end = True
-        for bot in self.player_bots:
-            if bot.real_health > 0:
-                game_end = False
-                break
-        if game_end:
-            self.lore_target_scroll = 0
-            self.lore_scroll = 0
-            self.battle_state = "Game Over"
-
-        # update character animations
-        self.player_zone.update(self.player_bots, self.battle_state, self.active_bot, self.chosen_action)
-        self.enemy_zone.update(self.enemy_goons)
-
-        # update and remove effects
-        for effect in self.active_effects[:]:
-            if isinstance(effect, (FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile)):
-                effect.update()
-            elif isinstance(effect, (HealProjectile, GlitchyHealProjectile)):
-                effect.update(self.active_effects)
-            else:
-                effect.update(self.player_bots, self.enemy_goons, self.active_effects)
-            if not effect.active:
-                self.active_effects.remove(effect)
+            self.battle_state, self.lore_scroll, self.lore_target_scroll, self.gears, self.rounds = self.execution.round_end(
+                self.player_bots, self.enemy_goons, self.active_effects,
+                self.battle_state,
+                self.lore_scroll, self.lore_target_scroll,
+                self.gears, self.rounds,
+                self.gun_bot, self.elemental_bot)
+            if self.battle_state != "Game Over":
+                if self.rounds - 1 > self.saved_data["endless_mode"]["rounds_survived"]:
+                    self.saved_data["endless_mode"]["rounds_survived"] = self.rounds - 1
+                self.gears = self.enemy_zone.spawn_goons(self.enemy_slots, self.goon_types, self.enemy_goons, self.active_effects, self.gears, self.rounds)
 
         # update scrolling positions
-        self.lore_scroll = self.lore_box.update(self.lore_scroll, self.lore_target_scroll)
         self.menu_scroll = self.shop_menu.update(self.menu_scroll, self.menu_target_scroll)
 
     def draw(self, screen):
-        # background color
-        screen.fill((0, 0, 0))
-
-        # draw player and enemy zones
-        self.player_zone.draw(screen, self.fonts, self.text_cache, self.player_bots, self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character)
-        self.enemy_zone.draw(screen, self.fonts, self.text_cache, self.enemy_goons, self.battle_state, self.inspecting_character, self.elemental_bot)
-
+        super().draw(screen)
+        
         # draw shop stuff
         self.shop_box.draw(screen, self.fonts, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.gears, self.rounds)
         self.shop_bar.draw(screen, self.fonts, self.text_cache, self.all_bots, self.battle_state)
         self.menu_height = self.shop_menu.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots, self.bot_upgrades, self.battle_state, self.menu_height, self.menu_scroll, self.gears, self.rounds)
-
-        # draw bottom boxes
-        self.system_box.draw(screen, self.fonts, self.font_cache, self.text_cache, self.battle_state, self.active_bot)
-        self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
-        self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_scroll)
-
-        # draw all active effects
-        for effect in self.active_effects:
-            if isinstance(effect, FloatingText):
-                effect.draw(screen, self.fonts, self.text_cache)
-            else:
-                effect.draw(screen)
-
-        # draw bot action indicators if active
-        self.gun_bot.draw_gun_aiming(screen, self.font_cache, self.text_cache, self.active_bot, self.chosen_action)
-        self.lazer_bot.draw_laser(screen, self.enemy_goons, self.battle_state)
-
-        # draw game over box if the game is over
-        if self.battle_state == "Game Over":
-            mouse_pos = pygame.mouse.get_pos()
-
-            # draw game over box background
-            pygame.draw.rect(screen, (25, 25, 50), (430, 300, 340, 240))
-            pygame.draw.rect(screen, (255, 255, 255), (430, 300, 340, 240), 3)
-
-            # draw game over text
-            game_over_text = render_text(self.fonts, self.text_cache, 40, "Game Over", (255, 255, 255))
-            game_over_text_rect = game_over_text.get_rect(center=(600, 330))
-            screen.blit(game_over_text, game_over_text_rect)
-
-            # draw survival rounds text
-            survival_text = render_text(self.fonts, self.text_cache, 40, f"Survived: {self.rounds - 1} rounds", (255, 255, 255))
-            survival_text_rect = survival_text.get_rect(center=(600, 370))
-            screen.blit(survival_text, survival_text_rect)
-
-            # draw reset button
-            if self.reset_button_rect.collidepoint(mouse_pos):
-                button_color = (150, 150, 255)
-            else:
-                button_color = (100, 100, 255)
-            pygame.draw.rect(screen, button_color, self.reset_button_rect)
-            pygame.draw.rect(screen, (255, 255, 255), self.reset_button_rect, 3)
-
-            # draw reset button text
-            reset_text = dynamic_text(self.font_cache, self.text_cache, "Reset Endless Mode", 280, 40, (255, 255, 255))
-            reset_text_rect = reset_text.get_rect(center=self.reset_button_rect.center)
-            screen.blit(reset_text, reset_text_rect)
-
-            # draw return button
-            if self.return_button_rect.collidepoint(mouse_pos):
-                button_color = (150, 150, 255)
-            else:
-                button_color = (100, 100, 255)
-            pygame.draw.rect(screen, button_color, self.return_button_rect)
-            pygame.draw.rect(screen, (255, 255, 255), self.return_button_rect, 3)
-
-            # draw return button text
-            return_text = dynamic_text(self.font_cache, self.text_cache, "Return to Main Menu", 280, 40, (255, 255, 255))
-            return_text_rect = return_text.get_rect(center=self.return_button_rect.center)
-            screen.blit(return_text, return_text_rect)
