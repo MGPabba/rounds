@@ -190,34 +190,6 @@ class StoryBattleScene(BattleScene):
                 self.gears, self.rounds,
                 self.gun_bot, None)
 
-class TestBattleScene(StoryBattleScene):
-    def __init__(self, fonts, font_cache, saved_data):
-        super().__init__(fonts, font_cache, saved_data)
-
-        # create player bots
-        self.gun_bot = GunBot(250, 150)
-        self.healer_bot = HealerBot(250, 350)
-
-        # create enemy goons
-        self.dummy_goon = DummyGoon(700, 250)
-
-        # initial list of characters
-        self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
-        self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
-        self.enemy_goons = [self.dummy_goon]
-
-        # load initial character images
-        for bot in self.player_bots:
-            bot.load_images()
-        for goon in self.enemy_goons:
-            goon.load_images()
-
-        # next scene after the battle is done
-        self.next_scene = lambda: BlankScene(self.fonts, self.font_cache)
-
-    def update(self):
-        super().update()
-
         # check if battle is over
         if not self.enemy_goons and not self.active_effects:
             self.battle_over = True
@@ -458,11 +430,14 @@ class IntroCutScene(CutScene):
         ]
 
         # next scene after the cutscene is done
-        self.next_scene = lambda: TestBattleScene(self.fonts, self.font_cache, self.saved_data)
+        self.next_scene = lambda: TutorialBattleScene(self.fonts, self.font_cache, self.saved_data)
 
-class TutorialBattleScene(BattleScene):
+class TutorialBattleScene(StoryBattleScene):
     def __init__(self, fonts, font_cache, saved_data):
-        super().__init__(fonts, font_cache)
+        super().__init__(fonts, font_cache, saved_data)
+
+        # scene sound effects
+        self.select_next_button_sound = pygame.mixer.Sound("assets/story/cutscene/select_next_button_sound.ogg")
 
         # create player bots
         self.gun_bot = GunBot(250, 150)
@@ -472,7 +447,8 @@ class TutorialBattleScene(BattleScene):
         self.dummy_goon = DummyGoon(700, 250)
 
         # initial list of characters
-        self.player_bots = [self.gun_bot, self.healer_bot]
+        self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
+        self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
         self.enemy_goons = [self.dummy_goon]
 
         # load initial character images
@@ -488,7 +464,7 @@ class TutorialBattleScene(BattleScene):
         self.current_step = 0
         self.current_line = 0
         self.tutorial_steps = [
-            {
+            { # 0
                 "lines": [
                     "Hello there! Welcome to the world my fellow bots!",
                     "I am a scientist and a engineer, or sciengineer I guess.",
@@ -504,15 +480,15 @@ class TutorialBattleScene(BattleScene):
                 "input_box": pygame.Rect(990, 60, 100, 60),
                 "next": "next"
             },
-            {
+            { # 1
                 "lines": [
-                    "Click on a bot to select it. Start by clicking on gun bot"
+                    "Click on a bot to select it. Start by clicking on gun bot."
                 ],
                 "draw_box": pygame.Rect(30, 150, 200, 90),
                 "input_box": self.gun_bot.rect,
                 "next": "select_gun_bot",
             },
-            {
+            { # 2
                 "lines": [
                     "Each bot will have unique actions you can perform.",
                     "Some will start with 2, some with 1.",
@@ -523,15 +499,15 @@ class TutorialBattleScene(BattleScene):
                 "input_box": pygame.Rect(470, 540, 100, 60),
                 "next": "next"
             },
-            {
+            { # 3
                 "lines": [
-                    "Click on any action to select it.."
+                    "Click on any action to select it."
                 ],
                 "draw_box": pygame.Rect(100, 540, 360, 60),
-                "input_box": [pygame.Rect(120, 640, 150, 50), pygame.Rect(290, 640, 150, 50)],
+                "input_box": [self.action_box.buttons[0], self.action_box.buttons[1]],
                 "next": "select_gun"
             },
-            {
+            { # 4
                 "lines": [
                     "Now click on the dummy goon to attack it."
                 ],
@@ -539,7 +515,7 @@ class TutorialBattleScene(BattleScene):
                 "input_box": self.dummy_goon.rect,
                 "next": "select_dummy_goon_attack"
             },
-            {
+            { # 5
                 "lines": [
                     "Now lets see what Healer Bot can do."
                 ],
@@ -547,24 +523,41 @@ class TutorialBattleScene(BattleScene):
                 "input_box": self.healer_bot.rect,
                 "next": "select_healer_bot"
             },
-            {
+            { # 6
                 "lines": [
                     "You can see the description and stats of each bot and their actions here.",
-                    "You can scroll up and down to see more."
+                    "You can scroll up and down to see more.",
+                    "You can also expand it, which is helpful for longer descriptions."
                 ],
-                "draw_box": pygame.Rect(600, 540, 400, 60),
-                "input_box": pygame.Rect(1010, 540, 100, 60),
+                "draw_box": pygame.Rect(600, 540, 470, 60),
+                "input_box": pygame.Rect(1080, 540, 100, 60),
                 "next": "next"
             },
-            {
+            { # 7
+                "lines": [
+                    "Click on expand to read easier."
+                ],
+                "draw_box": pygame.Rect(600, 540, 470, 60),
+                "input_box": self.lore_box.expand_button_rect,
+                "next": "select_expand"
+            },
+            { # 8
+                "lines": [
+                    "Now close it to resume the battle."
+                ],
+                "draw_box": pygame.Rect(600, 480, 470, 60),
+                "input_box": self.lore_box.collapse_button_rect,
+                "next": "select_collapse"
+            },
+            { # 9
                 "lines": [
                     "Select the heal action."
                 ],
                 "draw_box": pygame.Rect(100, 540, 360, 60),
-                "input_box": pygame.Rect(120, 640, 150, 50),
+                "input_box": self.action_box.buttons[0],
                 "next": "select_heal"
             },
-            {
+            { # 10
                 "lines": [
                     "Click on any bot to heal it."
                 ],
@@ -572,7 +565,7 @@ class TutorialBattleScene(BattleScene):
                 "input_box": [self.gun_bot.rect, self.healer_bot.rect],
                 "next": "select_bot"
             },
-            {
+            { # 11
                 "lines": [
                     "When not targeting an enemy, you can click on them to see their description and stats."
                 ],
@@ -580,7 +573,7 @@ class TutorialBattleScene(BattleScene):
                 "input_box": self.dummy_goon.rect,
                 "next": "select_dummy_goon_inspect"
             },
-            {
+            { # 12
                 "lines": [
                     "I think you got it! Now finish the round by using gun bot's other action"
                 ],
@@ -588,7 +581,7 @@ class TutorialBattleScene(BattleScene):
                 "input_box": pygame.Rect(0, 0, 1200, 730),
                 "next": "finish_round"
             },
-            {
+            { # 13
                 "lines": [
                     "Now the enemy will attack you.",
                     "Now a new round starts and you can use your actions again.",
@@ -599,7 +592,7 @@ class TutorialBattleScene(BattleScene):
                 "input_box": pygame.Rect(990, 60, 100, 60),
                 "next": "next"
             },
-            {
+            { # 14
                 "lines": [
                     "Continue fighting to destroy the dummy goon."
                 ],
@@ -607,7 +600,7 @@ class TutorialBattleScene(BattleScene):
                 "input_box": pygame.Rect(0, 0, 1200, 730),
                 "next": "free_play"
             },
-            {
+            { # 15
                 "lines": [
                     "Nice, you got it!",
                     "I'm so happy that you are working properly."
@@ -616,7 +609,7 @@ class TutorialBattleScene(BattleScene):
                 "input_box": pygame.Rect(990, 60, 100, 60),
                 "next": "next"
             },
-            {
+            { # 16
                 "lines": [
                     "After destroying an enemy, you can click on them to get some gears."
                 ],
@@ -624,9 +617,26 @@ class TutorialBattleScene(BattleScene):
                 "input_box": self.dummy_goon.rect,
                 "next": "harvest_gears"
             },
-            {
+            { # 17
                 "lines": [
-                    "Gears can be used in many ways like upgrading your bots for example.",
+                    "You can view your gears here.",
+                    "You can also return to the main menu from here."
+                ],
+                "draw_box": pygame.Rect(20, 540, 250, 60),
+                "input_box": pygame.Rect(280, 540, 100, 60),
+                "next": "next"
+            },
+            { # 18
+                "lines": [
+                    "Progress gets saved automatically when you return to the main menu."
+                ],
+                "draw_box": pygame.Rect(20, 510, 250, 90),
+                "input_box": pygame.Rect(280, 525, 100, 60),
+                "next": "next"
+            },
+            { # 19
+                "lines": [
+                    "Anyway, the gears can be used in many ways like upgrading your bots for example.",
                     "How exactly? I don't know, but I'm sure other sciengineers will help you out there.",
                     "I think you are ready!"
                 ],
@@ -674,6 +684,7 @@ class TutorialBattleScene(BattleScene):
 
                         # handle tutorial steps based on the next action
                         if step["next"] == "next":
+                            self.select_next_button_sound.play()
 
                             # advance to the next line
                             self.current_line += 1
@@ -685,7 +696,15 @@ class TutorialBattleScene(BattleScene):
 
                             # advance to the next scene if tutorial is done
                             if self.current_step >= len(self.tutorial_steps):
-                                return LabScene(self.fonts, self.font_cache, self.player_bots, self.gears)
+                                self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                                return LabScene(self.fonts, self.font_cache, self.saved_data)
+
+                        # handle lore box events for lore expanding and collapsing steps
+                        elif step["next"] in ["select_expand", "select_collapse"]:
+                            self.current_step += 1
+                            self.battle_state, self.previous_battle_state, self.lore_scroll, self.lore_target_scroll = self.lore_box.handle_event_click(event,
+                                self.battle_state, self.previous_battle_state,
+                                self.inspecting_character, self.lore_height, self.lore_scroll, self.lore_target_scroll)
 
                         # handle player zone events for bot selecting steps
                         elif step["next"] in ["select_gun_bot", "select_healer_bot"]:
@@ -694,6 +713,16 @@ class TutorialBattleScene(BattleScene):
                                 self.player_bots,
                                 self.battle_state, self.active_bot, self.chosen_action,
                                 self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+
+                        # handle enemy zone events for inspecting and harvesting steps
+                        elif step["next"] in ["select_dummy_goon_inspect", "harvest_gears"]:
+                            self.current_step += 1
+                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll, self.gears = self.enemy_zone.handle_event(event,
+                                self.enemy_slots,
+                                self.enemy_goons, self.active_effects,
+                                self.battle_state,
+                                self.inspecting_character, self.lore_scroll, self.lore_target_scroll,
+                                self.gears)
 
                         # handle action box events for action selecting step
                         elif step["next"] == "select_heal":
@@ -710,49 +739,40 @@ class TutorialBattleScene(BattleScene):
                                 self.battle_state, self.active_bot, self.chosen_action,
                                 self.inspecting_character)
 
-                        # handle enemy zone events for inspecting and harvesting steps
-                        elif step["next"] in ["select_dummy_goon_inspect", "harvest_gears"]:
-                            self.current_step += 1
-                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll, self.gears = self.enemy_zone.handle_event(event,
-                                self.enemy_slots,
-                                self.enemy_goons, self.active_effects,
-                                self.battle_state,
-                                self.inspecting_character, self.lore_scroll, self.lore_target_scroll,
-                                self.gears)
-
                         # handle all events for finish round and free play steps
                         elif step["next"] in ["finish_round", "free_play"]:
-                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll, self.gears = self.enemy_zone.handle_event(event,
-                                self.enemy_slots,
-                                self.enemy_goons, self.active_effects,
-                                self.battle_state,
-                                self.inspecting_character, self.lore_scroll, self.lore_target_scroll,
-                                self.gears)
-                            self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.player_zone.handle_event(event,
-                                self.player_bots,
-                                self.battle_state, self.active_bot, self.chosen_action,
-                                self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
-                            self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
-                                self.battle_state, self.active_bot, self.chosen_action,
-                                self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
-                            self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_action(event,
-                                self.player_bots, self.enemy_goons, self.active_effects,
-                                self.battle_state, self.active_bot, self.chosen_action,
-                                self.inspecting_character)
+                            self.battle_state, self.previous_battle_state, self.lore_scroll, self.lore_target_scroll = self.lore_box.handle_event_click(event,
+                                    self.battle_state, self.previous_battle_state,
+                                    self.inspecting_character, self.lore_height, self.lore_scroll, self.lore_target_scroll)
+                            if self.battle_state != "Lore Expanded":
+                                self.inspecting_character, self.lore_scroll, self.lore_target_scroll, self.gears = self.enemy_zone.handle_event(event,
+                                    self.enemy_slots,
+                                    self.enemy_goons, self.active_effects,
+                                    self.battle_state,
+                                    self.inspecting_character, self.lore_scroll, self.lore_target_scroll,
+                                    self.gears)
+                                self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.player_zone.handle_event(event,
+                                    self.player_bots,
+                                    self.battle_state, self.active_bot, self.chosen_action,
+                                    self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+                                self.battle_state, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.action_box.handle_event(event,
+                                    self.battle_state, self.active_bot, self.chosen_action,
+                                    self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
+                                self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character = self.execution.execute_action(event,
+                                    self.player_bots, self.enemy_goons, self.active_effects,
+                                    self.battle_state, self.active_bot, self.chosen_action,
+                                    self.inspecting_character)
 
                 # handle right mouse clicks
                 elif event.button == 3:
 
-                    # deselect action, bot, or inspected character once in free play step
+                    # close or delsect based on the current state once in free play step
                     if step["next"] == "free_play":
-                        if self.chosen_action:
-                            self.chosen_action = None
-                            self.battle_state = "Player Turn"
-                        elif self.active_bot:
-                            self.inspecting_character = None
-                            self.active_bot = None
-                        elif self.inspecting_character:
-                            self.inspecting_character = None
+                        self.battle_state, self.previous_battle_state, self.active_bot, self.chosen_action, self.inspecting_character, self.lore_scroll, self.lore_target_scroll = self.execution.handle_right_event(
+                            self.system_box,
+                            self.all_bots, self.bot_upgrades,
+                            self.battle_state, self.previous_battle_state, self.active_bot, self.chosen_action,
+                            self.inspecting_character, self.lore_scroll, self.lore_target_scroll)
 
         return self
 
@@ -771,35 +791,29 @@ class TutorialBattleScene(BattleScene):
             self.current_step += 1
 
     def draw(self, screen):
-        # draw everything once in free play step
-        if self.current_step >= 12:
-            super().draw(screen)
+        screen.fill((0, 0, 0))
 
-        # introduce the drawings based on the tutorial steps
-        else:
-            screen.fill((0, 0, 0))
+        # draw player zone
+        self.player_zone.draw(screen, self.fonts, self.font_cache, self.text_cache, self.player_bots, self.enemy_goons, self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character)
 
-            # draw player zone
-            self.player_zone.draw(screen, self.fonts, self.text_cache, self.player_bots, self.battle_state, self.active_bot, self.chosen_action, self.inspecting_character)
+        # draw effects
+        self.execution.draw_active_effects(screen, self.fonts, self.text_cache, self.active_effects)
 
-            # draw all active effects
-            for effect in self.active_effects:
-                if isinstance(effect, FloatingText):
-                    effect.draw(screen, self.fonts, self.text_cache)
-                else:
-                    effect.draw(screen)
+        # draw enemy zone after its introduced
+        if (self.current_step >= 1) or (self.current_step == 0 and self.current_line >= 7):
+            self.enemy_zone.draw(screen, self.fonts, self.text_cache, self.enemy_goons, self.battle_state, self.inspecting_character, self.elemental_bot)
 
-            # draw enemy zone after its introduced
-            if (self.current_step >= 1) or (self.current_step == 0 and self.current_line >= 7):
-                self.enemy_zone.draw(screen, self.fonts, self.text_cache, self.enemy_goons, self.battle_state, self.inspecting_character, self.elemental_bot)
+        # draw action box after its introduced
+        if self.current_step >= 2:
+            self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
 
-            # draw action box after its introduced
-            if self.current_step >= 2:
-                self.action_box.draw(screen, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.chosen_action)
+        # draw lore box after its introduced
+        if self.current_step >= 6:
+            self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_scroll)
 
-            # draw lore box after its introduced
-            if self.current_step >= 6:
-                self.lore_height = self.lore_box.draw(screen, self.fonts, self.text_cache, self.battle_state, self.inspecting_character, self.lore_scroll)
+        # draw system box after its introduced
+        if self.current_step >= 17:
+            self.system_box.draw(screen, self.fonts, self.font_cache, self.text_cache, self.battle_state, self.active_bot, self.gears)
 
         # draw the sciengineer image
         screen.blit(self.sciengineer_image, (400, 80))
