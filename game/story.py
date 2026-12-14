@@ -2,10 +2,9 @@
 
 # import libraries
 import pygame
-import math
 
 # import game modules
-from .adventure import Party, PartyMenu, DialogueSystem, GearsObject, ExitPlace, MetalObject, CheckpointRunes
+from .adventure import Party, PartyMenu, DialogueSystem, PatrolSystem, ExitPlace, GearsObject, MetalObject, CheckpointRunes
 from .bots import GunBot, HealerBot
 from .goons import DummyGoon, PatrollingGoon
 from .helper import wrap_text, dynamic_text, render_text
@@ -97,6 +96,9 @@ class StoryBattleScene(BattleScene):
         super().__init__(fonts, font_cache, saved_data)
 
         # saved game data
+        self.saved_data["story_mode"]["previous_scene"]["scene"] = self.saved_data["story_mode"]["current_scene"]["scene"]
+        self.saved_data["story_mode"]["previous_scene"]["music_path"] = self.saved_data["story_mode"]["current_scene"]["music_path"]
+        self.saved_data["story_mode"]["current_scene"]["scene"] = self
         if self.saved_data["story_mode"]["current_scene"]["player_bots"]:
             self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
             self.gun_bot = self.player_bots[0]
@@ -115,6 +117,8 @@ class StoryBattleScene(BattleScene):
 
         # initial variables for game progression
         self.battle_over = False
+        self.previous_scene = None
+        self.next_scene = None
 
         # create variables to not crash
         self.elemental_bot = None
@@ -157,7 +161,6 @@ class StoryBattleScene(BattleScene):
                     self.select_button_sound.play()
                     self.battle_state = self.previous_battle_state
                     self.system_box.popup = None
-                    self.saved_data["story_mode"]["current_scene"]["scene"] = self
                     return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
 
                 # return back to the game
@@ -170,10 +173,17 @@ class StoryBattleScene(BattleScene):
         # handle all other events
         super().handle_input(events)
 
-        # if the battle is over, return to the next scene
+        # if the battle is over, return to the previous or next scene
         if self.battle_over:
             self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
-            return self.next_scene()
+            if self.previous_scene:
+                self.saved_data["story_mode"]["current_scene"]["scene"] = self.previous_scene
+                self.saved_data["story_mode"]["current_scene"]["music_path"] = self.saved_data["story_mode"]["previous_scene"]["music_path"]
+                pygame.mixer.music.load(self.saved_data["story_mode"]["current_scene"]["music_path"])
+                pygame.mixer.music.play(-1)
+                return self.previous_scene
+            else:
+                return self.next_scene()
 
         return self
 
@@ -193,6 +203,26 @@ class StoryBattleScene(BattleScene):
         if not self.enemy_goons and not self.active_effects:
             self.battle_over = True
 
+class PatrolBattleScene(StoryBattleScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # saved game data
+        self.previous_scene = self.saved_data["story_mode"]["previous_scene"]["scene"]
+
+        # create enemy goons
+        self.patrolling_goon = self.previous_scene.patrol_system.discovered_goon["goon"]
+        self.enemy_goons = [self.patrolling_goon]
+
+    def update(self):
+        super().update()
+
+        # update the previous scene's data when the battle is over
+        if self.battle_over:
+            self.previous_scene.gears = self.gears
+            self.previous_scene.patrol_system.discovered_goon["destroyed"] = True
+            self.previous_scene.patrol_system.discovered_goon = None
+
 class AdventureScene():
     def __init__(self, fonts, font_cache, saved_data):
         # scene texts
@@ -202,6 +232,7 @@ class AdventureScene():
 
         # saved game data
         self.saved_data = saved_data
+        self.saved_data["story_mode"]["current_scene"]["scene"] = self
         self.all_bots = self.saved_data["story_mode"]["all_bots"]
         self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
         self.gears = self.saved_data["story_mode"]["current_scene"]["gears"]
@@ -247,6 +278,7 @@ class AdventureScene():
         #self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
         #for bot in self.player_bots:
         #    bot.load_images()
+        #    self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
 
     def handle_input(self, events):
         for event in events:
@@ -262,7 +294,6 @@ class AdventureScene():
                         self.system_box.popup = None
                         self.party.moving = True
                         self.party_menu.openable = True
-                        self.saved_data["story_mode"]["current_scene"]["scene"] = self
                         return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
 
                     # return back to the game
@@ -800,11 +831,11 @@ class LabScene(AdventureScene):
     def __init__(self, fonts, font_cache, saved_data):
         super().__init__(fonts, font_cache, saved_data)
 
-        # load images for the lab scene
+        # scene images
         self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/lab/background.png").convert_alpha(), 2)
         self.sciengineer_image = pygame.image.load("assets/story/lab/sciengineer.png").convert_alpha()
 
-        # add walls for the lab scene
+        # scene additional walls
         self.all_walls.extend([
             # (x1, y1, x2, y2)
 
@@ -845,7 +876,7 @@ class LabScene(AdventureScene):
             (105, 140, 105, 185)    # left bottom leg
         ])
 
-        # tutorial steps with instructions
+        # create dialogue system for the scene
         self.dialogue_system = DialogueSystem({
             "welcome": {
                 "lines": [
@@ -956,69 +987,55 @@ class LabScene(AdventureScene):
         screen.blit(self.sciengineer_image, (100, 200))
 
 class OutsideLabScene(AdventureScene):
-    def __init__(self, fonts, font_cache, player_bots, gears):
-        super().__init__(fonts, font_cache, player_bots, gears)
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
 
-        # load images for the outside lab scene
-        self.background_image = pygame.image.load("assets/story/outside_lab/background.png").convert_alpha()
-        self.background_image = pygame.transform.scale_by(self.background_image, 2)
+        # scene images
+        self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/outside_lab/background.png").convert_alpha(), 2)
 
-        # bots movement rectangle
-        self.party_rect = pygame.Rect(950, 650, 100, 50)
-        self.starting_position = (950, 650)
-
-        # assign player bots to instance variables
-        self.gun_bot = player_bots[0]
-        self.healer_bot = player_bots[1]
-
-        # create walls for the outside lab scene to prevent the player from moving through them
-        self.walls = [
+        # scene additional walls
+        self.all_walls.extend([
             # (x1, y1, x2, y2)
 
-            # screen boundaries
-            (0, 0, 1200, 0),        # top boundary
-            (0, 0, 0, 730),         # left boundary
-            (1200, 0, 1200, 730),   # right boundary
-            (0, 730, 1200, 730),    # bottom boundary
-
             # building walls
-            (0, 150, 325, 155),     # top left building bottom wall
-            (365, 155, 880, 155),   # top right building bottom wall
-            (880, 155, 880, 0),     # top right building right wall
+            (0, 190, 880, 190),     # top buildings bottom wall
+            (880, 190, 880, 0),     # top buildings right wall
             (0, 720, 1200, 715),    # bottom building top wall
 
             # runes sides
             (570, 570, 650, 570),   # top side
             (570, 570, 570, 640),   # left side
             (650, 570, 650, 640),   # right side
-            (570, 640, 650, 640)    # bottom side
-        ]
+            (570, 640, 650, 640),   # bottom side
 
-        # initial variables for the dialogue system
-        self.current_stage = "first_line"
-        self.current_line = 0
+            # exit area sides
+            (1150, 0, 1150, 150),   # left side
+            (1150, 150, 1200, 150)  # bottom side
+        ])
 
-        # dialogue lines for each stage
-        self.dialogue_lines = {
+        # create dialogue system for the scene
+        self.dialogue_system = DialogueSystem({
             "first_line": {
                 "lines": [
-                    ("Ready to save the world! Let's go!", self.gun_bot)
+                    ("Ready to save the world! Let's go!", "Gun Bot"),
                 ],
                 "draw_box": pygame.Rect(780, 575, 300, 60),
-                "input_box": pygame.Rect(1090, 575, 100, 60)
+                "input_box": pygame.Rect(1090, 575, 100, 60),
+                "next_stage": "checkpoint"
             },
             "checkpoint": {
                 "lines": [
-                    ("Look at those runes there.", self.healer_bot),
-                    ("I can use my healing magic to activate these runes.", self.healer_bot),
-                    ("It will set a checkpoint.", self.healer_bot),
-                    ("If we die in battle, we can respawn from here.", self.healer_bot),
-                    ("I need to place them in the right orientation.", self.healer_bot),
-                    ("Then do my magic and bam!", self.healer_bot),
-                    ("Let's go!", self.gun_bot)
+                    ("Look at those runes there.", "Healer Bot"),
+                    ("I can use my healing magic to activate these runes.", "Healer Bot"),
+                    ("It will set a checkpoint.", "Healer Bot"),
+                    ("If we die in battle, we can respawn from here.", "Healer Bot"),
+                    ("I need to place them in the right orientation.", "Healer Bot"),
+                    ("Then do my magic and bam!", "Healer Bot"),
+                    ("Let's go!", "Gun Bot")
                 ],
                 "draw_box": pygame.Rect(450, 500, 400, 60),
-                "input_box": pygame.Rect(860, 500, 100, 60)
+                "input_box": pygame.Rect(860, 500, 100, 60),
+                "next_stage": "free_play"
             },
             "discovered": {
                 "lines": [
@@ -1026,191 +1043,97 @@ class OutsideLabScene(AdventureScene):
                     ("Destroy it before it alerts the others.", None)
                 ],
                 "draw_box": pygame.Rect(350, 175, 400, 60),
-                "input_box": pygame.Rect(760, 175, 100, 60)
+                "input_box": pygame.Rect(760, 175, 100, 60),
+                "next_stage": "free_play",
+                "action": "fight"
             }
-        }
+        })
 
-        # checkpoint runes and state
+        # create patrol system for the scene
+        self.patrol_system = PatrolSystem([{
+            "goon": PatrollingGoon(700, 250),
+            "rect": pygame.Rect(700, 300, 50, 50),
+            "destroyed": False,
+            "discovered": False,
+            "starting": (50, 300),
+            "ending": (1150, 300),
+            "direction": 1,
+            "speed": 8,
+            "range": 200
+        }])
+
+        # create game elements
+        self.party = Party((950, 650))
         self.checkpoint_runes = CheckpointRunes(pygame.Rect(570, 570, 80, 70))
-        self.checkpoint_activated = False
+        self.bush_gears = GearsObject("Check Bush", pygame.Rect(40, 155, 90, 35), 5, None, None)
+        self.exit_place = ExitPlace("Exit", pygame.Rect(1150, 0, 50, 150))
 
-        # create patrolling goon
-        self.patrolling_goon = PatrollingGoon(700, 250)
-        self.patrolling_goon.load_images()
-        self.patrol_rect = pygame.Rect(700, 300, 50, 50)
-        self.patrol_destroyed = False
-        self.patrol_moving = True
-        self.patrol_direction = 1
-        self.patrol_speed = 8
-        self.patrol_range = 200
-
-    def handle_input(self, events):
-        # handle input for the checkpoint runes if they are open
-        if self.checkpoint_runes.open:
-            for event in events:
-                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    self.moving, self.checkpoint_activated = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party_rect, self.party_selected, self.moving)
-            return self
-
-        # if parent class handles input, don't handle the input here
-        if self.current_stage == "free_play":
-            clicked = super().handle_input(events)
-            if clicked:
-                return self
-
+    def handle_child_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and not self.party_menu_open:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
 
-                # handle dialogue lines based on the current stage
-                if self.current_stage in ["first_line", "checkpoint", "discovered"] and self.dialogue_lines[self.current_stage]["input_box"].collidepoint(event.pos):
-                    
-                    # advance to the next line
-                    self.current_line += 1
+                # handle dialogue system input
+                self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
+                if self.dialogue_system.action == "fight":
+                    self.dialogue_system.action = None
+                    self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                    return PatrolBattleScene(self.fonts, self.font_cache, self.saved_data)
 
-                    # advance to next stage if the lines for this stage are done
-                    if self.current_line >= len(self.dialogue_lines[self.current_stage]["lines"]):
-                        self.current_line = 0
-                        if self.current_stage == "first_line":
-                            self.current_stage = "checkpoint"
-                        elif self.current_stage == "discovered":
-                            return OutsideLabBattleScene(self.fonts, self.font_cache, self.player_bots, self.gears, self)
-                        else:
-                            self.current_stage = "free_play"
-                            self.moving = True
+                # handle other inputs when in free play stage
+                if self.dialogue_system.current_stage == "free_play":
 
-                # handle input for the checkpoint runes if in free play stage
-                elif self.current_stage == "free_play":
-                    self.moving, self.checkpoint_activated = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party_rect, self.party_selected, self.moving)
+                    # handle checkpoint runes input
+                    self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
+
+                    # handle other inputs when the checkpoint runes are not open
+                    if not self.checkpoint_runes.open:
+
+                        # handle bush gears input
+                        self.gears = self.bush_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
+
+                        # handle exit place input
+                        exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+                        # exit the scene
+                        if exit:
+                            self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                            return BlankScene(self.fonts, self.font_cache, self.saved_data)
 
         return self
 
     def update(self):
         super().update()
 
-        # update the checkpoint runes state
-        self.moving = self.checkpoint_runes.update(self.active_effects, self.moving)
+        # update patrol goons
+        self.party.moving, self.party_menu.open, self.party_menu.openable = self.patrol_system.update(self.party.rect, self.party.moving, self.party_menu.open, self.party_menu.openable)
+        if self.patrol_system.discovered_goon and not self.dialogue_system.action:
+            self.dialogue_system.current_stage = "discovered"
+            self.checkpoint_runes.open = False
 
-        # update the patrolling goon
-        if not self.patrol_destroyed and self.patrol_moving:
-            self.patrol_rect.x += self.patrol_direction * self.patrol_speed
-            if self.patrol_rect.x <= 1 or self.patrol_rect.x >= 1150:
-                self.patrol_direction *= -1
+        # update checkpoint runes
+        self.party.moving, self.party_menu.openable = self.checkpoint_runes.update(self.active_effects, self.party.moving, self.party_menu.openable)
 
-            # check if the bots are withing patrol goon detection range
-            distance = math.hypot(self.patrol_rect.centerx - self.party_rect.centerx, self.patrol_rect.centery - self.party_rect.centery)
-            if distance < self.patrol_range and not self.checkpoint_runes.open:
-                self.moving = False
-                self.party_menu_open = False
-                self.patrol_moving = False
-                self.current_stage = "discovered"
-
-    def draw(self, screen):
-        # draw background
-        screen.fill((0, 0, 0))
-        screen.blit(self.background_image, (0, 0))
-
-        # draw the patrolling goon and its detection range
-        if not self.patrol_destroyed:
-            red_circle = pygame.Surface((self.patrol_range * 2, self.patrol_range * 2), pygame.SRCALPHA)
-            pygame.draw.circle(red_circle, (255, 0, 0, 50), (self.patrol_range, self.patrol_range), self.patrol_range)
-            screen.blit(red_circle, (self.patrol_rect.centerx - self.patrol_range, self.patrol_rect.centery - self.patrol_range))
-            screen.blit(self.patrolling_goon.mini_image, self.patrol_rect)
-
-        # draw an indicator when the player is discovered
-        if self.current_stage == "discovered":
-            exclamation_text = render_text(self.fonts, self.text_cache, 24, "!!", (255, 0, 0))
-            screen.blit(exclamation_text, (self.patrol_rect.centerx - 10, self.patrol_rect.centery - 30))
-
-        # draw dialogue system if in a dialogue stage
-        if self.current_stage in ["first_line", "checkpoint", "discovered"]:
-            draw_box = self.dialogue_lines[self.current_stage]["draw_box"]
-            curr_line = self.dialogue_lines[self.current_stage]["lines"][self.current_line]
-
-            # draw speaker if not a narrator
-            if curr_line[1] != None:
-
-                # draw speaker box
-                speaker_box = pygame.Rect(draw_box.x - draw_box.height - 10, draw_box.y, draw_box.height, draw_box.height)
-                pygame.draw.rect(screen, (100, 100, 255), speaker_box)
-                pygame.draw.rect(screen, (255, 255, 255), speaker_box, 3)
-
-                # draw speaker image
-                bot_image_rect = curr_line[1].mini_image.get_rect(center=speaker_box.center)
-                screen.blit(curr_line[1].mini_image, bot_image_rect)
-
-            # draw dialogue box
-            pygame.draw.rect(screen, (100, 100, 255), draw_box)
-            pygame.draw.rect(screen, (255, 255, 255), draw_box, 3)
-
-            # draw dialogue text
-            dialogue_lines = wrap_text(curr_line[0], self.fonts, draw_box.width - 20)
-            for i, line in enumerate(dialogue_lines):
-                dialogue_text = render_text(self.fonts, self.text_cache, 24, line, (255, 255, 255))
-                screen.blit(dialogue_text, (draw_box.x + 10, draw_box.y + 10 + i * 25))
-    
-            # draw next button
-            mouse_pos = pygame.mouse.get_pos()
-            input_box = self.dialogue_lines[self.current_stage]["input_box"]
-            if input_box.collidepoint(mouse_pos):
-                button_color = (150, 150, 255)
-            else:
-                button_color = (100, 100, 255)
-            pygame.draw.rect(screen, button_color, input_box)
-            pygame.draw.rect(screen, (255, 255, 255), input_box, 3)
-
-            # draw next button text
-            next_text = dynamic_text(self.font_cache, self.text_cache, "Next", 90, 50, (255, 255, 255))
-            next_text_rect = next_text.get_rect(center=input_box.center)
-            screen.blit(next_text, next_text_rect)
-
-        super().draw(screen)
-
-        # draw checkpoint runes
+    def draw_child(self, screen):
+        # draw game elements
+        self.patrol_system.draw(screen, self.fonts, self.text_cache)
         self.checkpoint_runes.draw(screen, self.fonts, self.text_cache)
-
-        # draw all active effects
-        for effect in self.active_effects:
-            effect.draw(screen, self.fonts, self.text_cache)
-
-class OutsideLabBattleScene(BattleScene):
-    def __init__(self, fonts, font_cache, player_bots, gears, main_scene):
-        super().__init__(fonts, font_cache)
-
-        # get the player bots, gears, and main scene from the previous scene
-        self.player_bots = player_bots
-        self.gears = gears
-        self.main_scene = main_scene
-        self.gun_bot = player_bots[0]
-        self.healer_bot = player_bots[1]
-
-        # create enemy goons
-        self.patrolling_goon = PatrollingGoon(700, 200)
-        self.patrolling_goon.load_images()
-        self.enemy_goons = [self.patrolling_goon]
-
-    def handle_input(self, events):
-        super().handle_input(events)
-
-        # check if battle is over, update, and return to the main scene
-        if not self.enemy_goons and not self.active_effects:
-            self.main_scene.patrol_destroyed = True
-            self.main_scene.moving = True
-            self.main_scene.current_stage = "free_play"
-            self.main_scene.gears = self.gears
-            return self.main_scene
-
-        return self
+        self.bush_gears.draw(screen, self.fonts, self.text_cache)
+        self.exit_place.draw(screen, self.fonts, self.text_cache, True)
+        self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
 
 # ------------------------------
 # BLANK SCENE
 # ------------------------------
 
 class BlankScene():
-    def __init__(self, fonts, font_cache):
+    def __init__(self, fonts, font_cache, saved_data):
         # scene texts
         self.fonts = fonts
         self.font_cache = font_cache
         self.text_cache = {}
+
+        # saved game data
+        self.saved_data = saved_data
 
     def handle_input(self, events):
         return self

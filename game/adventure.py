@@ -262,6 +262,69 @@ class DialogueSystem:
             next_text_rect = next_text.get_rect(center=input_box.center)
             screen.blit(next_text, next_text_rect)
 
+class PatrolSystem:
+    def __init__(self, patrolling_goons):
+        # patrolling goons info
+        self.patrolling_goons = patrolling_goons
+
+        # load images
+        for goon in self.patrolling_goons:
+            goon["goon"].load_images()
+
+        # patrolling goons state
+        self.discovered_goon = None
+
+        # sound effects
+        self.discovered_sound = pygame.mixer.Sound("assets/story/adventure/discovered_sound.ogg")
+
+    def update(self, party_rect, party_moving, party_menu_open, party_menu_openable):
+        for goon in self.patrolling_goons:
+            if not goon["destroyed"] and not goon["discovered"]:
+
+                # calculate movement towards the target position
+                if goon["direction"] == 1:
+                    target = goon["starting"]
+                else:
+                    target = goon["ending"]
+                dx = target[0] - goon["rect"].centerx
+                dy = target[1] - goon["rect"].centery
+                distance = math.hypot(dx, dy)
+                speed = min(goon["speed"], distance)
+
+                # move goon towards the target position
+                if distance > 0:
+                    goon["rect"].x += round((dx) / distance * speed)
+                    goon["rect"].y += round((dy) / distance * speed)
+                else:
+                    goon["direction"] *= -1
+
+                # check if the bots are within patrol goon detection range
+                distance = math.hypot(goon["rect"].centerx - party_rect.centerx, goon["rect"].centery - party_rect.centery)
+                if distance < goon["range"]:
+                    goon["discovered"] = True
+                    self.discovered_goon = goon
+                    party_moving = False
+                    party_menu_open = False
+                    party_menu_openable = False
+                    self.discovered_sound.play()
+
+        return party_moving, party_menu_open, party_menu_openable
+
+    def draw(self, screen, fonts, text_cache):
+        for goon in self.patrolling_goons:
+
+            # draw the patrolling goon and its detection range
+            if not goon["destroyed"]:
+                red_circle = pygame.Surface((goon["range"] * 2, goon["range"] * 2), pygame.SRCALPHA)
+                pygame.draw.circle(red_circle, (255, 0, 0, 50), (goon["range"], goon["range"]), goon["range"])
+                screen.blit(red_circle, (goon["rect"].centerx - goon["range"], goon["rect"].centery - goon["range"]))
+                screen.blit(goon["goon"].mini_image, goon["rect"])
+
+        # draw an indicator when the player is discovered
+        if self.discovered_goon:
+            exclamation_text = render_text(fonts, text_cache, 24, "!!", (255, 0, 0))
+            screen.blit(exclamation_text, (self.discovered_goon["rect"].centerx - 10, self.discovered_goon["rect"].centery - 30))
+
 # ------------------------------
 # WORLD OBJECTS CLASSES
 # ------------------------------
@@ -457,12 +520,17 @@ class MetalObject:
 
 class CheckpointRunes:
     def __init__(self, rect):
-        # basic checkpoint runes info
+        # checkpoint runes info
         self.rect = rect
 
         # checkpoint runes state
         self.open = False
-        self.completed = False
+        self.activated = False
+
+        # sound effects
+        self.click_rune_sound = pygame.mixer.Sound("assets/story/adventure/click_rune_sound.ogg")
+        self.checkpoint_activated_sound = pygame.mixer.Sound("assets/story/adventure/checkpoint_activated_sound.ogg")
+        self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
 
         # runes corners
         self.corners = [
@@ -492,18 +560,18 @@ class CheckpointRunes:
             }
         ]
 
-    def handle_input(self, event, fonts, active_effects, party_rect, party_selected, moving):
+    def handle_input(self, event, fonts, active_effects, party_rect, party_selected, party_moving, party_menu_openable):
         # handle input for opening the puzzle window
-        if self.rect.collidepoint(event.pos) and not self.open and not self.completed:
-            mouse_pos = pygame.mouse.get_pos()
+        if self.rect.collidepoint(event.pos) and not self.open and not self.activated:
             
             # check if the bots are close enough
             distance = math.hypot(party_rect.centerx - self.rect.centerx, party_rect.centery - self.rect.centery)
             if distance > 150:
                 text = "Too Far"
                 text_width = fonts[24].size(text)[0]
-                text_x = mouse_pos[0] - text_width // 2
+                text_x = event.pos[0] - text_width // 2
                 active_effects.append(FloatingText((255, 255, 255), text_x, self.rect.bottom, text))
+                self.error_sound.play()
 
             # check if healer bot is selected
             elif party_selected != "Healer Bot":
@@ -511,88 +579,98 @@ class CheckpointRunes:
                 text2 = "can activate runes"
                 text_width1 = fonts[24].size(text1)[0]
                 text_width2 = fonts[24].size(text2)[0]
-                text_x1 = mouse_pos[0] - text_width1 // 2
-                text_x2 = mouse_pos[0] - text_width2 // 2
+                text_x1 = event.pos[0] - text_width1 // 2
+                text_x2 = event.pos[0] - text_width2 // 2
                 active_effects.append(FloatingText((255, 255, 255), text_x1, self.rect.bottom, text1))
                 active_effects.append(FloatingText((255, 255, 255), text_x2, self.rect.bottom + 20, text2))
+                self.error_sound.play()
 
             # open puzzle window
             else:
                 self.open = True
-                moving = False
+                party_moving = False
+                party_menu_openable = False
+                self.click_rune_sound.play()
 
         # handle input for interacting with the puzzle window
-        elif self.open and not self.completed:
+        elif self.open and not self.activated:
             for corner in self.corners:
                 if corner["rect"].collidepoint(event.pos):
 
                     # rotate the corner orientation
                     corner["orientation"] = (corner["orientation"] + 1) % 4
+                    self.click_rune_sound.play()
 
                     # check if all corners are correctly oriented
                     for corner in self.corners:
                         if corner["orientation"] != corner["target"]:
                             break
                     else:
-                        self.completed = True
+                        self.activated = True
                         text = "Checkpoint Activated!"
                         text_width = fonts[24].size(text)[0]
                         text_x = 580 - text_width // 2
                         active_effects.append(FloatingText((0, 255, 0), text_x, 365, text))
+                        self.checkpoint_activated_sound.play()
 
-        return moving, self.completed
+        return party_moving, party_menu_openable
 
-    def update(self, active_effects, moving):
+    def update(self, active_effects, party_moving, party_menu_openable):
         # close the puzzle window once its completed and the text has disappeared
-        if self.open and self.completed and not active_effects:
+        if self.open and self.activated and not active_effects:
             self.open = False
-            moving = True
+            party_moving = True
+            party_menu_openable = True
 
-        return moving
+        return party_moving, party_menu_openable
 
     def draw(self, screen, fonts, text_cache):
+        mouse_pos = pygame.mouse.get_pos()
+
         # draw a indicator that the rune has been activated
-        if self.completed:
+        if self.activated:
             pygame.draw.rect(screen, (0, 255, 0), (self.rect.centerx - 10, self.rect.centery - 10, 20, 20))
 
         # draw puzzle window when its open
         if self.open:
 
             # draw puzzle window box
-            pygame.draw.rect(screen, (0, 0, 0), (350, 115, 500, 500), 0, 10)
-            pygame.draw.rect(screen, (55, 255, 20), (350, 115, 500, 500), 3, 10)
+            window_box = pygame.Rect(350, 115, 500, 500)
+            pygame.draw.rect(screen, (0, 0, 0), window_box, 0, 10)
+            pygame.draw.rect(screen, (55, 255, 20), window_box, 3, 10)
 
-            # draw the lines connecting the corners based on their orientation
+            # set the clipping area to the puzzle window
+            screen.set_clip(window_box.inflate(-6, -6))
+
+            # draw the corners lines based on their orientation
             for corner in self.corners:
                 start_pos = (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1])
-                if corner["orientation"] == corner["target"]:
-                    line_color = (0, 255, 0)
-                else:
-                    line_color = (255, 255, 255)
                 if corner["orientation"] == 0:
-                    pygame.draw.line(screen, line_color, start_pos, (corner["rect"].centerx + 350 + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1]), 10)
-                    pygame.draw.line(screen, line_color, start_pos, (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery + 350 + corner["line_offset"][1]), 10)
+                    pygame.draw.line(screen, (255, 255, 255), start_pos, (corner["rect"].centerx + 350 + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1]), 10)
+                    pygame.draw.line(screen, (255, 255, 255), start_pos, (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery + 350 + corner["line_offset"][1]), 10)
                 elif corner["orientation"] == 1:
-                    pygame.draw.line(screen, line_color, start_pos, (corner["rect"].centerx - 350 + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1]), 10)
-                    pygame.draw.line(screen, line_color, start_pos, (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery + 350 + corner["line_offset"][1]), 10)
+                    pygame.draw.line(screen, (255, 255, 255), start_pos, (corner["rect"].centerx - 350 + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1]), 10)
+                    pygame.draw.line(screen, (255, 255, 255), start_pos, (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery + 350 + corner["line_offset"][1]), 10)
                 elif corner["orientation"] == 2:
-                    pygame.draw.line(screen, line_color, start_pos, (corner["rect"].centerx - 350 + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1]), 10)
-                    pygame.draw.line(screen, line_color, start_pos, (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery - 350 + corner["line_offset"][1]), 10)  
+                    pygame.draw.line(screen, (255, 255, 255), start_pos, (corner["rect"].centerx - 350 + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1]), 10)
+                    pygame.draw.line(screen, (255, 255, 255), start_pos, (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery - 350 + corner["line_offset"][1]), 10)  
                 elif corner["orientation"] == 3:
-                    pygame.draw.line(screen, line_color, start_pos, (corner["rect"].centerx + 350 + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1]), 10)
-                    pygame.draw.line(screen, line_color, start_pos, (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery - 350 + corner["line_offset"][1]), 10)
+                    pygame.draw.line(screen, (255, 255, 255), start_pos, (corner["rect"].centerx + 350 + corner["line_offset"][0], corner["rect"].centery + corner["line_offset"][1]), 10)
+                    pygame.draw.line(screen, (255, 255, 255), start_pos, (corner["rect"].centerx + corner["line_offset"][0], corner["rect"].centery - 350 + corner["line_offset"][1]), 10)
 
             # draw the corners
             for corner in self.corners:
-                if corner["orientation"] == corner["target"]:
+                if corner["rect"].collidepoint(mouse_pos) and not self.activated:
                     corner_color = (0, 255, 0)
                 else:
                     corner_color = (255, 255, 255)
                 pygame.draw.rect(screen, corner_color, corner["rect"])
 
+            # reset the clipping area
+            screen.set_clip(None)
+
         # draw hover text for the checkpoint runes
         else:
-            mouse_pos = pygame.mouse.get_pos()
             if self.rect.collidepoint(mouse_pos):
                 text = "Checkpoint Runes"
 
