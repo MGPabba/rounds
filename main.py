@@ -56,6 +56,16 @@ async def main():
             "rounds_survived": 0
         },
         "story_mode": {
+            "all_bots": {
+                "Gun Bot": {
+                    "unlocked": True,
+                    "image": None
+                },
+                "Healer Bot": {
+                    "unlocked": True,
+                    "image": None
+                }
+            },
             "current_scene": {
                 "scene": None,
                 "music_path": None,
@@ -77,7 +87,7 @@ async def main():
             "music": True,
             "sound_effects": True
         }
-    }    
+    }
 
     # initalize the first scene
     current_scene = MainMenuScene(fonts, font_cache, saved_data)
