@@ -1134,15 +1134,155 @@ class BlankScene():
 
         # saved game data
         self.saved_data = saved_data
+        self.saved_data["story_mode"]["current_scene"]["scene"] = self
+
+        # scene music and sound effects
+        self.music_path = "assets/main_menu/main_menu_music.ogg"
+        self.saved_data["story_mode"]["current_scene"]["music_path"] = self.music_path
+        pygame.mixer.music.load(self.music_path)
+        pygame.mixer.music.play(-1)
+        self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_button_sound.ogg")
+
+        # scene buttons
+        self.reset_button_rect = pygame.Rect(450, 410, 300, 50)
+        self.return_button_rect = pygame.Rect(450, 470, 300, 50)
+        self.cancel_button_rect = pygame.Rect(800, 410, 100, 50)
+        self.confirm_button_rect = pygame.Rect(910, 410, 100, 50)
+
+        # scene confirmation state
+        self.confirm = False
 
     def handle_input(self, events):
+        for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+                # handle button clicks when not in confirmation state
+                if not self.confirm:
+
+                    # handle reset button click
+                    if self.reset_button_rect.collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        self.confirm = True
+
+                    # handle return button click
+                    if self.return_button_rect.collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
+
+                # handle confirmation box button clicks
+                else:
+
+                    # handle cancel button click
+                    if self.cancel_button_rect.collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        self.confirm = False
+
+                    # handle confirm button click
+                    if self.confirm_button_rect.collidepoint(event.pos):
+                        self.select_button_sound.play()
+                        self.saved_data["story_mode"]["current_scene"]["scene"] = None
+                        self.saved_data["story_mode"]["current_scene"]["music_path"] = None
+                        self.saved_data["story_mode"]["current_scene"]["player_bots"] = []
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = 0
+                        self.saved_data["story_mode"]["previous_scene"]["scene"] = None
+                        self.saved_data["story_mode"]["previous_scene"]["music_path"] = None
+                        self.saved_data["story_mode"]["checkpoint"]["scene"] = None
+                        self.saved_data["story_mode"]["checkpoint"]["music_path"] = None
+                        self.saved_data["story_mode"]["checkpoint"]["player_bots"] = []
+                        self.saved_data["story_mode"]["checkpoint"]["gears"] = 0
+                        return IntroCutScene(self.fonts, self.font_cache, self.saved_data)
+
         return self
 
     def update(self):
         pass
 
     def draw(self, screen):
-        # blank background with text saying more to be added
         screen.fill((0, 0, 0))
-        text = render_text(self.fonts, self.text_cache, 24, "More To Be Added", (255, 255, 255))
-        screen.blit(text, (200, 200))
+        mouse_pos = pygame.mouse.get_pos()
+
+        # draw more text
+        more_text = render_text(self.fonts, self.text_cache, 30, "More To Be Added", (255, 255, 255))
+        more_text_rect = more_text.get_rect(center=(250, 150))
+        screen.blit(more_text, more_text_rect)
+
+        # draw small box background
+        small_box = pygame.Rect(430, 300, 340, 240)
+        pygame.draw.rect(screen, (25, 25, 50), small_box, 0, 10)
+        pygame.draw.rect(screen, (200, 200, 255), small_box, 3, 10)
+
+        # draw small box text
+        small_box_text_1 = render_text(self.fonts, self.text_cache, 30, "In the meantime...", (255, 255, 255))
+        small_box_text_rect_1 = small_box_text_1.get_rect(center=(small_box.centerx, small_box.top + 30))
+        screen.blit(small_box_text_1, small_box_text_rect_1)
+        small_box_text_2 = render_text(self.fonts, self.text_cache, 30, "Want to play again?", (255, 255, 255))
+        small_box_text_rect_2 = small_box_text_2.get_rect(center=(small_box.centerx, small_box.top + 60))
+        screen.blit(small_box_text_2, small_box_text_rect_2)
+        small_box_text_3 = render_text(self.fonts, self.text_cache, 30, "Try other game modes?", (255, 255, 255))
+        small_box_text_rect_3 = small_box_text_3.get_rect(center=(small_box.centerx, small_box.top + 90))
+        screen.blit(small_box_text_3, small_box_text_rect_3)
+
+        # draw reset button
+        if self.reset_button_rect.collidepoint(mouse_pos) and not self.confirm:
+            button_color = (150, 150, 255)
+        else:
+            button_color = (100, 100, 255)
+        pygame.draw.rect(screen, button_color, self.reset_button_rect, 0, 10)
+        pygame.draw.rect(screen, (200, 200, 255), self.reset_button_rect, 3, 10)
+
+        # draw reset button text
+        reset_text = render_text(self.fonts, self.text_cache, 30, "Reset Story Mode", (255, 255, 255))
+        reset_text_rect = reset_text.get_rect(center=self.reset_button_rect.center)
+        screen.blit(reset_text, reset_text_rect)
+
+        # draw return button
+        if self.return_button_rect.collidepoint(mouse_pos) and not self.confirm:
+            button_color = (150, 150, 255)
+        else:
+            button_color = (100, 100, 255)
+        pygame.draw.rect(screen, button_color, self.return_button_rect, 0, 10)
+        pygame.draw.rect(screen, (200, 200, 255), self.return_button_rect, 3, 10)
+
+        # draw return button text
+        return_text = render_text(self.fonts, self.text_cache, 30, "Return to Main Menu", (255, 255, 255))
+        return_text_rect = return_text.get_rect(center=self.return_button_rect.center)
+        screen.blit(return_text, return_text_rect)
+
+        # draw confirmation box if in confirmation state
+        if self.confirm:
+
+            # draw confirmation box background
+            confirm_box = pygame.Rect(790, 370, 230, 100)
+            pygame.draw.rect(screen, (100, 50, 50), confirm_box, 0, 10)
+            pygame.draw.rect(screen, (255, 200, 200), confirm_box, 3, 10)
+
+            # draw confirmation box text
+            confirm_text_1 = render_text(self.fonts, self.text_cache, 30, "Confirm Reset", (255, 255, 255))
+            confirm_text_rect_1 = confirm_text_1.get_rect(center=(confirm_box.centerx, confirm_box.top + 23))
+            screen.blit(confirm_text_1, confirm_text_rect_1)
+
+            # draw cancel button
+            if self.cancel_button_rect.collidepoint(mouse_pos):
+                button_color = (150, 150, 200)
+            else:
+                button_color = (100, 100, 200)
+            pygame.draw.rect(screen, button_color, self.cancel_button_rect, 0, 10)
+            pygame.draw.rect(screen, (255, 200, 200), self.cancel_button_rect, 3, 10)
+
+            # draw cancel button text
+            cancel_text = render_text(self.fonts, self.text_cache, 30, "Cancel", (255, 255, 255))
+            cancel_text_rect = cancel_text.get_rect(center=self.cancel_button_rect.center)
+            screen.blit(cancel_text, cancel_text_rect)
+
+            # draw confirm button
+            if self.confirm_button_rect.collidepoint(mouse_pos):
+                button_color = (150, 150, 200)
+            else:
+                button_color = (100, 100, 200)
+            pygame.draw.rect(screen, button_color, self.confirm_button_rect, 0, 10)
+            pygame.draw.rect(screen, (255, 200, 200), self.confirm_button_rect, 3, 10)
+
+            # draw confirm button text
+            confirm_text = render_text(self.fonts, self.text_cache, 30, "Confirm", (255, 255, 255))
+            confirm_text_rect = confirm_text.get_rect(center=self.confirm_button_rect.center)
+            screen.blit(confirm_text, confirm_text_rect)
