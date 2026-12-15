@@ -6,6 +6,7 @@ import pygame
 # import game modules
 from .adventure import Party, PartyMenu, DialogueSystem, PatrolSystem, ExitPlace, GearsObject, MetalObject, CheckpointRunes
 from .bots import GunBot, HealerBot
+from .effects import FloatingText
 from .goons import DummyGoon, PatrollingGoon
 from .helper import wrap_text, dynamic_text, render_text
 from .battle import SystemBox, Execution
@@ -51,7 +52,7 @@ class CutScene():
 
                     # advance to the next scene if the cutscene is done
                     if self.current_image >= len(self.script):
-                        return self.next_scene()
+                        return self.next_scene(self.fonts, self.font_cache, self.saved_data)
                     
                 # advance to the next line
                 else:
@@ -135,12 +136,26 @@ class StoryBattleScene(BattleScene):
 
                     # respawn to the last checkpoint
                     if self.saved_data["story_mode"]["checkpoint"]["scene"]:
-                        # temp until saving is actually added
-                        self.saved_data["story_mode"]["current_scene"]["scene"] = None
-                        self.saved_data["story_mode"]["current_scene"]["music_path"] = None
-                        self.saved_data["story_mode"]["current_scene"]["player_bots"] = []
-                        self.saved_data["story_mode"]["current_scene"]["gears"] = 0
-                        return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
+
+                        # create new player bots and load their images
+                        gun_bot = GunBot(250, 150)
+                        healer_bot = HealerBot(250, 350)
+                        self.saved_data["story_mode"]["current_scene"]["player_bots"] = [gun_bot, healer_bot]
+                        for bot in self.saved_data["story_mode"]["current_scene"]["player_bots"]:
+                            bot.load_images()
+                            self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
+
+                        # restore player bots data from the checkpoint save
+                        for bot in self.saved_data["story_mode"]["current_scene"]["player_bots"]:
+                            for action_index, action_data in self.saved_data["story_mode"]["checkpoint"]["player_bots"][bot.name].items():
+                                bot.actions[action_index].update(action_data)
+                        gun_bot.reset_gun_aiming()
+
+                        # restore gears amount from the checkpoint save
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = self.saved_data["story_mode"]["checkpoint"]["gears"]
+
+                        # return to the checkpoint scene
+                        return self.saved_data["story_mode"]["checkpoint"]["scene"](self.fonts, self.font_cache, self.saved_data)
 
                     # return to the main menu if there is no checkpoint save
                     else:
@@ -183,7 +198,7 @@ class StoryBattleScene(BattleScene):
                 pygame.mixer.music.play(-1)
                 return self.previous_scene
             else:
-                return self.next_scene()
+                return self.next_scene(self.fonts, self.font_cache, self.saved_data)
 
         return self
 
@@ -408,7 +423,7 @@ class IntroCutScene(CutScene):
         ]
 
         # next scene after the cutscene is done
-        self.next_scene = lambda: TutorialBattleScene(self.fonts, self.font_cache, self.saved_data)
+        self.next_scene = TutorialBattleScene
 
 class TutorialBattleScene(StoryBattleScene):
     def __init__(self, fonts, font_cache, saved_data):
@@ -1068,6 +1083,37 @@ class OutsideLabScene(AdventureScene):
         self.bush_gears = GearsObject("Check Bush", pygame.Rect(40, 155, 90, 35), 5, None, None)
         self.exit_place = ExitPlace("Exit", pygame.Rect(1150, 0, 50, 150))
 
+        # restore saved data if player respawned
+        if self.saved_data["story_mode"]["checkpoint"]["scene"] == OutsideLabScene:
+            self.party.rect.topleft = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["party_position"]
+            self.patrol_system.patrolling_goons[0]["destroyed"] = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["patrol_destroyed"]
+            self.bush_gears.collected = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["bush_gears_collected"]
+            self.party.moving = True
+            self.party_menu.openable = True
+            self.dialogue_system.current_stage = "free_play"
+            self.checkpoint_runes.activated = True
+            self.checkpoint_runes.save_completed = True
+
+            # check if the bots are stuck in a wall and move them left a bit
+            for wall in self.all_walls:
+                if self.party.rect.clipline(wall):
+                    self.party.rect.x -= 50
+                    break
+
+            # check if the bots are still stuck in a wall and reset their position
+            for wall in self.all_walls:
+                if self.party.rect.clipline(wall):
+                    self.party.rect.topleft = self.party.starting_position
+
+                    # text animation to let the player know the bots were stuck
+                    text = "Stuck! Resetting position!"
+                    text_width = fonts[24].size(text)[0]
+                    text_height = fonts[24].size(text)[1]
+                    text_x = self.party.rect.centerx - text_width // 2
+                    text_y = self.party.rect.centery - text_height // 2
+                    self.active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
+                    break
+
     def handle_child_input(self, events):
         for event in events:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -1084,6 +1130,23 @@ class OutsideLabScene(AdventureScene):
 
                     # handle checkpoint runes input
                     self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
+
+                    # save current game state when checkpoint is activated
+                    if self.checkpoint_runes.activated and not self.checkpoint_runes.save_completed:
+                        self.checkpoint_runes.save_completed = True
+
+                        # save current scene and scene data
+                        self.saved_data["story_mode"]["checkpoint"]["scene"] = OutsideLabScene
+                        self.saved_data["story_mode"]["checkpoint"]["scene_data"] = {
+                            "party_position": self.party.rect.topleft,
+                            "patrol_destroyed": self.patrol_system.patrolling_goons[0]["destroyed"],
+                            "bush_gears_collected": self.bush_gears.collected
+                        }
+
+                        # save player bots data and gears amount
+                        for bot in self.player_bots:
+                            bot.save_data(self.saved_data)
+                        self.saved_data["story_mode"]["checkpoint"]["gears"] = self.gears
 
                     # handle other inputs when the checkpoint runes are not open
                     if not self.checkpoint_runes.open:
@@ -1187,8 +1250,8 @@ class BlankScene():
                         self.saved_data["story_mode"]["previous_scene"]["scene"] = None
                         self.saved_data["story_mode"]["previous_scene"]["music_path"] = None
                         self.saved_data["story_mode"]["checkpoint"]["scene"] = None
-                        self.saved_data["story_mode"]["checkpoint"]["music_path"] = None
-                        self.saved_data["story_mode"]["checkpoint"]["player_bots"] = []
+                        self.saved_data["story_mode"]["checkpoint"]["scene_data"] = {}
+                        self.saved_data["story_mode"]["checkpoint"]["player_bots"] = {}
                         self.saved_data["story_mode"]["checkpoint"]["gears"] = 0
                         return IntroCutScene(self.fonts, self.font_cache, self.saved_data)
 

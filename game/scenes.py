@@ -193,8 +193,8 @@ class MainMenuScene():
                         self.saved_data["story_mode"]["previous_scene"]["scene"] = None
                         self.saved_data["story_mode"]["previous_scene"]["music_path"] = None
                         self.saved_data["story_mode"]["checkpoint"]["scene"] = None
-                        self.saved_data["story_mode"]["checkpoint"]["music_path"] = None
-                        self.saved_data["story_mode"]["checkpoint"]["player_bots"] = []
+                        self.saved_data["story_mode"]["checkpoint"]["scene_data"] = {}
+                        self.saved_data["story_mode"]["checkpoint"]["player_bots"] = {}
                         self.saved_data["story_mode"]["checkpoint"]["gears"] = 0
                         self.saved_data["volume"]["music"] = True
                         self.saved_data["volume"]["sound_effects"] = True

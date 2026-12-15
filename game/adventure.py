@@ -526,6 +526,7 @@ class CheckpointRunes:
         # checkpoint runes state
         self.open = False
         self.activated = False
+        self.save_completed = False
 
         # sound effects
         self.click_rune_sound = pygame.mixer.Sound("assets/story/adventure/click_rune_sound.ogg")

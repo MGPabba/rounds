@@ -263,6 +263,21 @@ class GunBot(StoryBot):
         # inital gun bot aiming setup
         self.reset_gun_aiming()
     
+    def save_data(self, saved_data):
+        # save bot action data
+        saved_data["story_mode"]["checkpoint"]["player_bots"]["Gun Bot"] = {
+            0: {
+                "damage": self.actions[0]["damage"],
+                "extra_damage": self.actions[0]["extra_damage"],
+                "aiming_unlocked": self.actions[0]["aiming_unlocked"],
+                "marker_speed": self.actions[0]["marker_speed"],
+                "extra_highest_damage_zone": self.actions[0]["extra_highest_damage_zone"]
+            },
+            1: {
+                "damage": self.actions[1]["damage"]
+            }
+        }
+
     def perform_action(self, active_effects, target_char, chosen_action):
         # perform action on target character based on which action is chosen
         if chosen_action == "Left Gun":
@@ -485,6 +500,14 @@ class HealerBot(StoryBot):
                 "projectile_offset": (0, 0)
             }
         ]
+
+    def save_data(self, saved_data):
+        # save bot action data
+        saved_data["story_mode"]["checkpoint"]["player_bots"]["Healer Bot"] = {
+            0: {
+                "heal": self.actions[0]["heal"]
+            }
+        }
 
     def perform_action(self, active_effects, target_char, chosen_action):
         # perform action on target character based on which action is chosen

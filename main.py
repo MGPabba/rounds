@@ -78,8 +78,8 @@ async def main():
             },
             "checkpoint": {
                 "scene": None,
-                "music_path": None,
-                "player_bots": [],
+                "scene_data": {},
+                "player_bots": {},
                 "gears": 0
             }
         },
