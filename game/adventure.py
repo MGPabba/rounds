@@ -10,6 +10,51 @@ from .effects import FloatingText
 from .helper import dynamic_text, render_text, wrap_text
 
 # ------------------------------
+# HELPER FUNCTIONS
+# ------------------------------
+
+def check_interaction(event, fonts, active_effects, party_rect, party_selected, party_needed, self_rect, text1, text2, error_sound):
+    # check if the bots are close enough
+    distance = math.hypot(party_rect.centerx - self_rect.centerx, party_rect.centery - self_rect.centery)
+    if distance > 150:
+        text = "Too Far"
+        text_width = fonts[30].size(text)[0]
+        text_x = max(5, min(1195 - text_width, event.pos[0] - text_width // 2))
+        active_effects.append(FloatingText((150, 150, 150), text_x, self_rect.bottom, text))
+        error_sound.play()
+        return False
+
+    # check if the correct bot is selected
+    elif party_selected != party_needed:
+        text_width1 = fonts[30].size(text1)[0]
+        text_width2 = fonts[30].size(text2)[0]
+        text_x1 = max(5, min(1195 - text_width1, event.pos[0] - text_width1 // 2))
+        text_x2 = max(5, min(1195 - text_width2, event.pos[0] - text_width2 // 2))
+        active_effects.append(FloatingText((150, 150, 150), text_x1, self_rect.bottom, text1))
+        active_effects.append(FloatingText((150, 150, 150), text_x2, self_rect.bottom + 20, text2))
+        error_sound.play()
+        return False
+
+    return True
+
+def draw_hover_box(screen, fonts, text_cache, rect, text):
+    mouse_pos = pygame.mouse.get_pos()
+    if rect.collidepoint(mouse_pos):
+    
+        # draw hover box
+        text_width = fonts[15].size(text)[0]
+        hover_rect = pygame.Rect(0, 0, text_width + 10, 14)
+        hover_rect.left = min(1200 - hover_rect.width, mouse_pos[0])
+        hover_rect.bottom = max(hover_rect.height, mouse_pos[1])
+        pygame.draw.rect(screen, (0, 0, 0), hover_rect)
+        pygame.draw.rect(screen, (255, 255, 255), hover_rect, 1)
+
+        # draw hover text
+        hover_text = render_text(fonts, text_cache, 15, text, (255, 255, 255))
+        hover_text_rect = hover_text.get_rect(center=hover_rect.center)
+        screen.blit(hover_text, hover_text_rect)
+
+# ------------------------------
 # PARTY CLASSES
 # ------------------------------
 
@@ -105,9 +150,9 @@ class PartyMenu:
 
                         # text animation to let the player know the bots were stuck
                         text = "Stuck! Resetting position!"
-                        text_width = fonts[24].size(text)[0]
-                        text_height = fonts[24].size(text)[1]
-                        text_x = party_rect.centerx - text_width // 2
+                        text_width = fonts[30].size(text)[0]
+                        text_height = fonts[30].size(text)[1]
+                        text_x = max(5, min(1195 - text_width, party_rect.centerx - text_width // 2))
                         text_y = party_rect.centery - text_height // 2
                         active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
                         break
@@ -341,45 +386,19 @@ class ExitPlace:
     def handle_input(self, event, fonts, active_effects, party_rect, party_selected):
         if self.rect.collidepoint(event.pos):
         
-            # check if the bots are close enough
-            distance = math.hypot(party_rect.centerx - self.rect.centerx, party_rect.centery - self.rect.centery)
-            if distance > 150:
-                text = "Too Far"
-                text_width = fonts[24].size(text)[0]
-                text_x = event.pos[0] - text_width // 2
-                active_effects.append(FloatingText((150, 150, 150), text_x, event.pos[1], text))
-                self.error_sound.play()
-
-            # check if all bots are selected
-            elif party_selected != "All Bots":
-                text = "All bots are needed to exit"
-                text_width = fonts[24].size(text)[0]
-                text_x = event.pos[0] - text_width // 2
-                active_effects.append(FloatingText((150, 150, 150), text_x, event.pos[1], text))
-                self.error_sound.play()
+            # check if correct bot and close enough
+            valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "All Bots", self.rect, "All bots are needed", "to exit the area", self.error_sound)
 
             # exit the scene
-            else:
+            if valid_interaction:
                 return True
 
         return False
 
     def draw(self, screen, fonts, text_cache, able_to_exit):
-        mouse_pos = pygame.mouse.get_pos()
-        if self.rect.collidepoint(mouse_pos) and able_to_exit:
-
-            # draw exit hover box
-            text_width = fonts[15].size(self.name)[0]
-            hover_rect = pygame.Rect(0, 0, text_width + 10, 14)
-            hover_rect.left = mouse_pos[0]
-            hover_rect.bottom = mouse_pos[1]
-            pygame.draw.rect(screen, (0, 0, 0), hover_rect)
-            pygame.draw.rect(screen, (255, 255, 255), hover_rect, 1)
-
-            # draw exit hover text
-            hover_text = render_text(fonts, text_cache, 15, self.name, (255, 255, 255))
-            hover_text_rect = hover_text.get_rect(center=hover_rect.center)
-            screen.blit(hover_text, hover_text_rect)
+        # draw exit hover box
+        if able_to_exit:
+            draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
 
 class GearsObject:
     def __init__(self, name, rect, amount, gears_image, taken_image):
@@ -414,8 +433,8 @@ class GearsObject:
                 self.collect_gears_sound.play()
 
             # text animation
-            text_width = fonts[24].size(text)[0]
-            text_x = event.pos[0] - text_width // 2
+            text_width = fonts[30].size(text)[0]
+            text_x = max(5, min(1195 - text_width, event.pos[0] - text_width // 2))
             active_effects.append(FloatingText((150, 150, 150), text_x, event.pos[1], text))
 
         return gears
@@ -427,22 +446,8 @@ class GearsObject:
         elif self.taken_image:
             screen.blit(self.taken_image, self.rect)
 
-        # draw hover text for gears object
-        mouse_pos = pygame.mouse.get_pos()
-        if self.rect.collidepoint(mouse_pos):
-
-            # draw gears object hover box
-            text_width = fonts[15].size(self.name)[0]
-            hover_rect = pygame.Rect(0, 0, text_width + 10, 14)
-            hover_rect.left = mouse_pos[0]
-            hover_rect.bottom = mouse_pos[1]
-            pygame.draw.rect(screen, (0, 0, 0), hover_rect)
-            pygame.draw.rect(screen, (255, 255, 255), hover_rect, 1)
-
-            # draw gears object hover text
-            hover_text = render_text(fonts, text_cache, 15, self.name, (255, 255, 255))
-            hover_text_rect = hover_text.get_rect(center=hover_rect.center)
-            screen.blit(hover_text, hover_text_rect)
+        # draw gears object hover box
+        draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
 
 # ------------------------------
 # BOTS ABILITIES CLASSES
@@ -467,29 +472,11 @@ class MetalObject:
     def handle_input(self, event, fonts, active_effects, party_rect, party_selected):
         if self.rect.collidepoint(event.pos) and not self.destroyed:
 
-            # check if the bots are close enough
-            distance = math.hypot(party_rect.centerx - self.rect.centerx, party_rect.centery - self.rect.centery)
-            if distance > 150:
-                text = "Too Far"
-                text_width = fonts[24].size(text)[0]
-                text_x = event.pos[0] - text_width // 2
-                active_effects.append(FloatingText((150, 150, 150), text_x, self.rect.bottom, text))
-                self.error_sound.play()
-
-            # check if gun bot is selected
-            elif party_selected != "Gun Bot":
-                text1 = "You need a bot that"
-                text2 = "can destroy metal"
-                text_width1 = fonts[24].size(text1)[0]
-                text_width2 = fonts[24].size(text2)[0]
-                text_x1 = event.pos[0] - text_width1 // 2
-                text_x2 = event.pos[0] - text_width2 // 2
-                active_effects.append(FloatingText((150, 150, 150), text_x1, self.rect.bottom, text1))
-                active_effects.append(FloatingText((150, 150, 150), text_x2, self.rect.bottom + 20, text2))
-                self.error_sound.play()
+            # check if correct bot and close enough
+            valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "Gun Bot", self.rect, "You need a bot that", "can destroy metal", self.error_sound)
 
             # break the door
-            else:
+            if valid_interaction:
                 self.click_metal_sound.play()
                 self.current_image += 1
                 self.health -= 1
@@ -501,22 +488,8 @@ class MetalObject:
         if not self.destroyed:
             screen.blit(self.images[self.current_image], self.rect)
 
-        # draw hover text for metal object
-        mouse_pos = pygame.mouse.get_pos()
-        if self.rect.collidepoint(mouse_pos) and not self.destroyed:
-
             # draw metal object hover box
-            text_width = fonts[15].size(self.name)[0]
-            hover_rect = pygame.Rect(0, 0, text_width + 10, 14)
-            hover_rect.left = mouse_pos[0]
-            hover_rect.bottom = mouse_pos[1]
-            pygame.draw.rect(screen, (0, 0, 0), hover_rect)
-            pygame.draw.rect(screen, (255, 255, 255), hover_rect, 1)
-
-            # draw metal object hover text
-            hover_text = render_text(fonts, text_cache, 15, self.name, (255, 255, 255))
-            hover_text_rect = hover_text.get_rect(center=hover_rect.center)
-            screen.blit(hover_text, hover_text_rect)
+            draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
 
 class CheckpointRunes:
     def __init__(self, rect):
@@ -564,30 +537,12 @@ class CheckpointRunes:
     def handle_input(self, event, fonts, active_effects, party_rect, party_selected, party_moving, party_menu_openable):
         # handle input for opening the puzzle window
         if self.rect.collidepoint(event.pos) and not self.open and not self.activated:
-            
-            # check if the bots are close enough
-            distance = math.hypot(party_rect.centerx - self.rect.centerx, party_rect.centery - self.rect.centery)
-            if distance > 150:
-                text = "Too Far"
-                text_width = fonts[24].size(text)[0]
-                text_x = event.pos[0] - text_width // 2
-                active_effects.append(FloatingText((255, 255, 255), text_x, self.rect.bottom, text))
-                self.error_sound.play()
 
-            # check if healer bot is selected
-            elif party_selected != "Healer Bot":
-                text1 = "You need a bot that"
-                text2 = "can activate runes"
-                text_width1 = fonts[24].size(text1)[0]
-                text_width2 = fonts[24].size(text2)[0]
-                text_x1 = event.pos[0] - text_width1 // 2
-                text_x2 = event.pos[0] - text_width2 // 2
-                active_effects.append(FloatingText((255, 255, 255), text_x1, self.rect.bottom, text1))
-                active_effects.append(FloatingText((255, 255, 255), text_x2, self.rect.bottom + 20, text2))
-                self.error_sound.play()
+            # check if correct bot and close enough
+            valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "Healer Bot", self.rect, "You need a bot that", "can activate runes", self.error_sound)
 
             # open puzzle window
-            else:
+            if valid_interaction:
                 self.open = True
                 party_moving = False
                 party_menu_openable = False
@@ -609,7 +564,7 @@ class CheckpointRunes:
                     else:
                         self.activated = True
                         text = "Checkpoint Activated!"
-                        text_width = fonts[24].size(text)[0]
+                        text_width = fonts[30].size(text)[0]
                         text_x = 580 - text_width // 2
                         active_effects.append(FloatingText((0, 255, 0), text_x, 365, text))
                         self.checkpoint_activated_sound.play()
@@ -670,20 +625,6 @@ class CheckpointRunes:
             # reset the clipping area
             screen.set_clip(None)
 
-        # draw hover text for the checkpoint runes
+        # draw checkpoint runes hover box
         else:
-            if self.rect.collidepoint(mouse_pos):
-                text = "Checkpoint Runes"
-
-                # draw checkpoint runes hover box
-                text_width = fonts[15].size(text)[0]
-                hover_rect = pygame.Rect(0, 0, text_width + 10, 14)
-                hover_rect.left = mouse_pos[0]
-                hover_rect.bottom = mouse_pos[1]
-                pygame.draw.rect(screen, (0, 0, 0), hover_rect)
-                pygame.draw.rect(screen, (255, 255, 255), hover_rect, 1)
-
-                # draw checkpoint runes hover text
-                hover_text = render_text(fonts, text_cache, 15, text, (255, 255, 255))
-                hover_text_rect = hover_text.get_rect(center=hover_rect.center)
-                screen.blit(hover_text, hover_text_rect)
+            draw_hover_box(screen, fonts, text_cache, self.rect, "Checkpoint Runes")

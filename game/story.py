@@ -1107,9 +1107,9 @@ class OutsideLabScene(AdventureScene):
 
                     # text animation to let the player know the bots were stuck
                     text = "Stuck! Resetting position!"
-                    text_width = fonts[24].size(text)[0]
-                    text_height = fonts[24].size(text)[1]
-                    text_x = self.party.rect.centerx - text_width // 2
+                    text_width = fonts[30].size(text)[0]
+                    text_height = fonts[30].size(text)[1]
+                    text_x = max(5, min(1195 - text_width, self.party.rect.centerx - text_width // 2))
                     text_y = self.party.rect.centery - text_height // 2
                     self.active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
                     break
