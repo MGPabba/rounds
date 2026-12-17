@@ -25,6 +25,7 @@ class CutScene():
 
         # saved game data
         self.saved_data = saved_data
+        self.all_bots = self.saved_data["story_mode"]["all_bots"]
 
         # scene music and sound effects
         self.music_path = "assets/story/cutscene/cutscene_music.ogg"
@@ -53,6 +54,10 @@ class CutScene():
                     # advance to the next scene if the cutscene is done
                     if self.current_image >= len(self.script):
                         return self.next_scene(self.fonts, self.font_cache, self.saved_data)
+
+                    # play sound effect if there is one for this image
+                    if "sound" in self.script[self.current_image]:
+                        self.script[self.current_image]["sound"].play()
                     
                 # advance to the next line
                 else:
@@ -68,12 +73,29 @@ class CutScene():
         screen.fill((0, 0, 0))
         screen.blit(self.script[self.current_image]["image"], (0, 0))
 
+        # variables for simpler code
+        dialogue_box = pygame.Rect(300, 620, 600, 60)
+        current_line = self.script[self.current_image]["lines"][self.current_line]
+
+        # draw speaker if not a narrator
+        if current_line[1]:
+
+            # draw speaker box
+            speaker_box = pygame.Rect(dialogue_box.x - dialogue_box.height - 20, dialogue_box.y, dialogue_box.height, dialogue_box.height)
+            pygame.draw.rect(screen, (100, 100, 255), speaker_box)
+            pygame.draw.rect(screen, (255, 255, 255), speaker_box, 3)
+
+            # draw speaker image
+            bot_image = self.all_bots[current_line[1]]["image"]
+            bot_image_rect = bot_image.get_rect(center=speaker_box.center)
+            screen.blit(bot_image, bot_image_rect)
+
         # draw dialogue box
-        pygame.draw.rect(screen, (100, 100, 255), (300, 620, 600, 60))
-        pygame.draw.rect(screen, (255, 255, 255), (300, 620, 600, 60), 3)
+        pygame.draw.rect(screen, (100, 100, 255), dialogue_box)
+        pygame.draw.rect(screen, (255, 255, 255), dialogue_box, 3)
 
         # draw dialogue text
-        dialogue_lines = wrap_text(self.script[self.current_image]["lines"][self.current_line], self.fonts, 580)
+        dialogue_lines = wrap_text(current_line[0], self.fonts, 580)
         for i, line in enumerate(dialogue_lines):
             dialogue_text = render_text(self.fonts, self.text_cache, 24, line, (255, 255, 255))
             screen.blit(dialogue_text, (310, 630 + i * 25))
@@ -388,36 +410,36 @@ class IntroCutScene(CutScene):
             {
                 "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_1.png").convert_alpha(), 2),
                 "lines": [
-                    "Long ago ... ",
-                    "... like two months ago ...",
-                    "... the earth was just there."
+                    ("Long ago ... ", None),
+                    ("... like two months ago ...", None),
+                    ("... the earth was just there.", None)
                 ]
             },
             {
                 "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_2.png").convert_alpha(), 2),
                 "lines": [
-                    "But then the aliens attacked!",
-                    "Aliens robots with technology much more advanced than humans."
+                    ("But then the aliens attacked!", None),
+                    ("Aliens robots with technology much more advanced than humans.", None)
                 ]
             },
             {
                 "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_3.png").convert_alpha(), 2),
                 "lines": [
-                    "They destroyed many cities and caused much chaos.",
-                    "But all hope was not lost ..."
+                    ("They destroyed many cities and caused much chaos.", None),
+                    ("But all hope was not lost ...", None)
                 ]
             },
             {
                 "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_4.png").convert_alpha(), 2),
                 "lines": [
-                    "... as the humans have discovered magic!"
+                    ("... as the humans have discovered magic!", None)
                 ]
             },
             {
                 "image": pygame.transform.scale_by(pygame.image.load("assets/story/intro/scene_5.png").convert_alpha(), 2),
                 "lines": [
-                    "Scientists and engineers have studied and discovered how to infuse magic into technology.",
-                    "With this new technology, humans can create something powerful to fight back!"
+                    ("Scientists and engineers have studied and discovered how to infuse magic into technology.", None),
+                    ("With this new technology, humans can create something powerful to fight back!", None)
                 ]
             }
         ]
@@ -1160,7 +1182,7 @@ class OutsideLabScene(AdventureScene):
                         # exit the scene
                         if exit:
                             self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
-                            return BlankScene(self.fonts, self.font_cache, self.saved_data)
+                            return LightningCutScene(self.fonts, self.font_cache, self.saved_data)
 
         return self
 
@@ -1183,6 +1205,42 @@ class OutsideLabScene(AdventureScene):
         self.bush_gears.draw(screen, self.fonts, self.text_cache)
         self.exit_place.draw(screen, self.fonts, self.text_cache, True)
         self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
+
+# ------------------------------
+# CHAPTER 2 CLASSES
+# ------------------------------
+
+class LightningCutScene(CutScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # script for the cutscene with images and dialogue lines
+        self.script = [
+            {
+                "image": pygame.image.load("assets/story/lightning/scene_1.png").convert_alpha(),
+                "lines": [
+                    ("Sooo...", "Healer Bot"),
+                    ("... how exactly are we supposed to save the world?", "Healer Bot")
+                ]
+            },
+            {
+                "image": pygame.image.load("assets/story/lightning/scene_2.png").convert_alpha(),
+                "sound": pygame.mixer.Sound("assets/story/lightning/lightning_sound.ogg"),
+                "lines": [
+                    ("I guess we could start by investigating what that was.", "Gun Bot")
+                ]
+            },
+            {
+                "image": pygame.image.load("assets/story/lightning/scene_3.png").convert_alpha(),
+                "lines": [
+                    ("Looks like the aliens are interested as well.", "Gun Bot"),
+                    ("We have to be careful, we don't have enough power to take on them all.", "Healer Bot")
+                ]
+            }
+        ]
+
+        # next scene after the cutscene is done
+        self.next_scene = BlankScene
 
 # ------------------------------
 # BLANK SCENE
