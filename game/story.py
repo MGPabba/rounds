@@ -313,13 +313,13 @@ class AdventureScene():
         self.previous_battle_state = "Adventure"
 
         # load stuff for debugging
-        #self.gun_bot = GunBot(250, 150)
-        #self.healer_bot = HealerBot(250, 350)
-        #self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
-        #self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
-        #for bot in self.player_bots:
-        #    bot.load_images()
-        #    self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
+        self.gun_bot = GunBot(250, 150)
+        self.healer_bot = HealerBot(250, 350)
+        self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
+        self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
+        for bot in self.player_bots:
+            bot.load_images()
+            self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
 
     def handle_input(self, events):
         for event in events:
@@ -383,9 +383,9 @@ class AdventureScene():
         screen.blit(self.background_image, (0, 0))
 
         # draw mouse position for debugging
-        #mouse_pos = pygame.mouse.get_pos()
-        #text = render_text(self.fonts, self.text_cache, 24, f"Mouse: {mouse_pos}", (255, 255, 255))
-        #screen.blit(text, (500, 100))
+        mouse_pos = pygame.mouse.get_pos()
+        text = render_text(self.fonts, self.text_cache, 24, f"Mouse: {mouse_pos}", (255, 255, 255))
+        screen.blit(text, (500, 100))
 
         # draw game elements
         self.party.draw(screen, self.all_bots)
@@ -1386,7 +1386,7 @@ class OutsideLightningBuildingScene(AdventureScene):
             pygame.image.load("assets/story/outside_lightning_building/metal_garbage_4.png").convert_alpha(),
             pygame.image.load("assets/story/outside_lightning_building/metal_garbage_5.png").convert_alpha()
         ])
-        self.garbage_gears = GearsObject("Collect Gears", pygame.Rect(110, 560, 50, 100), 10, 
+        self.garbage_gears = GearsObject("Collect Gears", pygame.Rect(110, 560, 50, 100), 5, 
             pygame.image.load("assets/story/outside_lightning_building/garbage_gears.png").convert_alpha(), None)
         self.exit_place = ExitPlace("Enter Building", pygame.Rect(1010, 65, 170, 50))
 
@@ -1422,7 +1422,7 @@ class OutsideLightningBuildingScene(AdventureScene):
                     # exit the scene
                     if exit:
                         self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
-                        return BlankScene(self.fonts, self.font_cache, self.saved_data)
+                        return LightningBuildingFloor1Scene(self.fonts, self.font_cache, self.saved_data)
 
         return self
 
@@ -1440,6 +1440,97 @@ class OutsideLightningBuildingScene(AdventureScene):
             self.garbage_gears.draw(screen, self.fonts, self.text_cache)
         self.exit_place.draw(screen, self.fonts, self.text_cache)
         self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
+
+class LightningBuildingFloor1Scene(AdventureScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # scene images
+        self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/lightning_building_floor_1/background.png").convert_alpha(), 2)
+
+        # scene additional walls
+        self.all_walls.extend([
+            # (x1, y1, x2, y2)
+
+            # room walls
+            (0, 12, 1200, 12),      # top wall
+            (1188, 0, 1188, 730),   # right wall
+            (0, 718, 1200, 718),    # bottom wall
+            (12, 0, 12, 730),       # left wall
+
+            # lab entrance sides
+            (1030, 0, 1030, 195),    # left side
+            (1030, 85, 1200, 85),   # bottom side
+
+            # maze sides
+            (1025, 500, 1025, 730), # right bottom
+            (1025, 500, 990, 500),  # right bottom
+            (830, 405, 1200, 405),  # right middle
+            (855, 405, 855, 620),   # right middle
+            (815, 520, 855, 520),   # right middle
+            (855, 590, 890, 590),   # right middle
+            (855, 620, 650, 620),   # right middle
+            (650, 620, 650, 595),   # right middle
+            (395, 480, 395, 620),   # middle middle
+            (395, 620, 495, 620),   # middle middle
+            (495, 620, 495, 475),   # middle middle
+            (495, 475, 650, 475),   # middle middle
+            (650, 475, 650, 120),   # middle middle
+            (650, 120, 860, 120),   # middle middle
+            (860, 120, 860, 200),   # middle middle
+            (860, 200, 760, 200),   # middle middle
+            (650, 285, 1070, 285),  # middle middle
+            (1070, 285, 1070, 245), # middle middle
+            (1070, 245, 1115, 245), # middle middle
+            (160, 660, 160, 525),   # left bottom
+            (160, 525, 105, 525),   # left bottom
+            (105, 525, 105, 100),   # left bottom
+            (105, 230, 165, 230),   # left bottom
+            (250, 730, 250, 375),   # left bottom
+            (105, 375, 495, 375),   # left bottom
+            (495, 375, 495, 90),    # left bottom
+            (495, 90, 335, 90),     # left bottom
+            (295, 375, 295, 340),   # left bottom
+            (0, 585, 80, 585),      # left bottom
+            (375, 285, 375, 160),   # left top
+            (405, 160, 250, 160),   # left top
+            (250, 260, 250, 0),     # left top
+            (250, 120, 200, 120),   # left top
+            (170, 0, 170, 60)       # left top
+        ])
+
+        # create game elements
+        self.party = Party((1060, 650))
+        self.gears_box = GearsObject("Gears Box", pygame.Rect(95, 675, 50, 50), 5,
+            pygame.image.load("assets/story/lightning_building_floor_1/box_gears.png").convert_alpha(),
+            pygame.image.load("assets/story/lightning_building_floor_1/box_empty.png").convert_alpha())
+        self.exit_place = ExitPlace("Enter Lab", pygame.Rect(1060, 45, 100, 40))
+
+        # allow the player to move upon entering the scene
+        self.party.moving = True
+        self.party_menu.openable = True
+
+    def handle_child_input(self, events):
+        for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+                # handle gears box input
+                self.gears = self.gears_box.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
+
+                # handle exit place input
+                exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+                # exit the scene
+                if exit:
+                    self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                    return BlankScene(self.fonts, self.font_cache, self.saved_data)
+
+        return self
+
+    def draw_child(self, screen):
+        # draw game elements
+        self.gears_box.draw(screen, self.fonts, self.text_cache)
+        self.exit_place.draw(screen, self.fonts, self.text_cache)
 
 # ------------------------------
 # BLANK SCENE
