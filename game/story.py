@@ -313,13 +313,13 @@ class AdventureScene():
         self.previous_battle_state = "Adventure"
 
         # load stuff for debugging
-        self.gun_bot = GunBot(250, 150)
-        self.healer_bot = HealerBot(250, 350)
-        self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
-        self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
-        for bot in self.player_bots:
-            bot.load_images()
-            self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
+        #self.gun_bot = GunBot(250, 150)
+        #self.healer_bot = HealerBot(250, 350)
+        #self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
+        #self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
+        #for bot in self.player_bots:
+        #    bot.load_images()
+        #    self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
 
     def handle_input(self, events):
         for event in events:
@@ -383,9 +383,9 @@ class AdventureScene():
         screen.blit(self.background_image, (0, 0))
 
         # draw mouse position for debugging
-        mouse_pos = pygame.mouse.get_pos()
-        text = render_text(self.fonts, self.text_cache, 24, f"Mouse: {mouse_pos}", (255, 255, 255))
-        screen.blit(text, (500, 100))
+        #mouse_pos = pygame.mouse.get_pos()
+        #text = render_text(self.fonts, self.text_cache, 24, f"Mouse: {mouse_pos}", (255, 255, 255))
+        #screen.blit(text, (500, 100))
 
         # draw game elements
         self.party.draw(screen, self.all_bots)
