@@ -900,8 +900,54 @@ class PatrollingGoon(Goon):
         # patrolling goon specific info
         self.real_health = 5
         self.visual_health = 5
-        self.gears_reward = random.randint(1, 5)
+        self.gears_reward = random.randint(1, 3)
         self.damage = 1
+
+    @classmethod
+    def load_images(cls):
+        super().load_images()
+
+        # load goon mini image
+        cls.mini_image = pygame.image.load(cls.mini_image_path).convert_alpha()
+        cls.mini_image = pygame.transform.scale_by(cls.mini_image, 0.5)
+
+    def perform_attack(self, active_effects, target):
+        # perform action on target character
+        damage, reduction = self.damage_calculations(target, self.damage)
+        active_effects.append(PatrolProjectile((255, 0, 0), self, target, self.projectile_offset, damage, reduction, "Damage"))
+        self.attack_sound.play()
+
+    def lore_text(self, fonts, lore):
+        super().lore_text(fonts, lore)
+
+        # add action stats to lore text
+        lore.append((f"Damage: {self.damage}", "normal"))
+
+class SleepyPatrollingGoon(Goon):
+    # patrolling goon info
+    name = "Sleepy Patrolling Goon"
+    description = "A patrolling robot thats supposed to be patrolling the streets. It deals a lot of damage to a bot it finds."
+    target = "Bot"
+    projectile_offset = (-16, -25)
+
+    # images
+    idle_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_idle.png"
+    hurt_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_hurt.png"
+    dead_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_dead.png"
+    mini_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_idle.png"
+    mini_image = None
+
+    # sound effects
+    attack_sound = pygame.mixer.Sound("assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_sound.ogg")
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+
+        # patrolling goon specific info
+        self.real_health = 5
+        self.visual_health = 5
+        self.gears_reward = random.randint(5, 10)
+        self.damage = 20
 
     @classmethod
     def load_images(cls):

@@ -235,6 +235,10 @@ class DialogueSystem:
         # dialogue system info
         self.dialogue = dialogue
 
+        # add input boxes based on the draw boxes for each stage
+        for stage in self.dialogue.values():
+            stage["input_box"] = pygame.Rect(stage["draw_box"].right + 10, stage["draw_box"].y, 100, 60)
+
         # dialogue system state
         self.current_stage = next(iter(self.dialogue))
         self.current_line = 0
@@ -312,15 +316,33 @@ class PatrolSystem:
         # patrolling goons info
         self.patrolling_goons = patrolling_goons
 
-        # load images
+        # initialize patrolling goons state
         for goon in self.patrolling_goons:
+
+            # load the goon images
             goon["goon"].load_images()
+
+            # set initial state
+            goon["destroyed"] = False
+            goon["discovered"] = False
+            goon["direction"] = 1
 
         # patrolling goons state
         self.discovered_goon = None
 
         # sound effects
         self.discovered_sound = pygame.mixer.Sound("assets/story/adventure/discovered_sound.ogg")
+
+    def handle_input(self, event):
+        # get ready to fight discovered goon
+        if self.discovered_goon:
+            box_x = max(0, min(1150, self.discovered_goon["rect"].centerx + 10))
+            box_y = max(0, self.discovered_goon["rect"].centery - 50)
+            fight_box = pygame.Rect(box_x, box_y, 50, 30)
+            if fight_box.collidepoint(event.pos):
+                return True
+
+        return False
 
     def update(self, party_rect, party_moving, party_menu_open, party_menu_openable):
         for goon in self.patrolling_goons:
@@ -370,6 +392,23 @@ class PatrolSystem:
             exclamation_text = render_text(fonts, text_cache, 24, "!!", (255, 0, 0))
             screen.blit(exclamation_text, (self.discovered_goon["rect"].centerx - 10, self.discovered_goon["rect"].centery - 30))
 
+            # draw fight button
+            mouse_pos = pygame.mouse.get_pos()
+            box_x = max(0, min(1150, self.discovered_goon["rect"].centerx + 10))
+            box_y = max(0, self.discovered_goon["rect"].centery - 50)
+            fight_box = pygame.Rect(box_x, box_y, 50, 30)
+            if fight_box.collidepoint(mouse_pos):
+                button_color = (150, 150, 255)
+            else:
+                button_color = (100, 100, 255)
+            pygame.draw.rect(screen, button_color, fight_box)
+            pygame.draw.rect(screen, (255, 255, 255), fight_box, 1)
+
+            # draw fight button text
+            fight_text = render_text(fonts, text_cache, 22, "Fight", (255, 255, 255))
+            fight_text_rect = fight_text.get_rect(center=fight_box.center)
+            screen.blit(fight_text, fight_text_rect)
+
 # ------------------------------
 # WORLD OBJECTS CLASSES
 # ------------------------------
@@ -395,10 +434,9 @@ class ExitPlace:
 
         return False
 
-    def draw(self, screen, fonts, text_cache, able_to_exit):
+    def draw(self, screen, fonts, text_cache):
         # draw exit hover box
-        if able_to_exit:
-            draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
+        draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
 
 class GearsObject:
     def __init__(self, name, rect, amount, gears_image, taken_image):
@@ -447,7 +485,8 @@ class GearsObject:
             screen.blit(self.taken_image, self.rect)
 
         # draw gears object hover box
-        draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
+        if not self.collected:
+            draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
 
 # ------------------------------
 # BOTS ABILITIES CLASSES
@@ -464,6 +503,7 @@ class MetalObject:
         # metal object state
         self.current_image = 0
         self.destroyed = False
+        self.just_destroyed = False
 
         # sound effects
         self.click_metal_sound = pygame.mixer.Sound("assets/story/adventure/click_metal_sound.ogg")
@@ -482,6 +522,7 @@ class MetalObject:
                 self.health -= 1
                 if self.health == 0:
                     self.destroyed = True
+                    self.just_destroyed = True
 
     def draw(self, screen, fonts, text_cache):
         # draw metal object if not destroyed

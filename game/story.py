@@ -7,7 +7,7 @@ import pygame
 from .adventure import Party, PartyMenu, DialogueSystem, PatrolSystem, ExitPlace, GearsObject, MetalObject, CheckpointRunes
 from .bots import GunBot, HealerBot
 from .effects import FloatingText
-from .goons import DummyGoon, PatrollingGoon
+from .goons import DummyGoon, PatrollingGoon, SleepyPatrollingGoon
 from .helper import wrap_text, dynamic_text, render_text
 from .battle import SystemBox, Execution
 from .scenes import MainMenuScene, BattleScene
@@ -73,15 +73,14 @@ class CutScene():
         screen.fill((0, 0, 0))
         screen.blit(self.script[self.current_image]["image"], (0, 0))
 
-        # variables for simpler code
-        dialogue_box = pygame.Rect(300, 620, 600, 60)
+        # get current line of dialogue
         current_line = self.script[self.current_image]["lines"][self.current_line]
 
         # draw speaker if not a narrator
         if current_line[1]:
 
             # draw speaker box
-            speaker_box = pygame.Rect(dialogue_box.x - dialogue_box.height - 20, dialogue_box.y, dialogue_box.height, dialogue_box.height)
+            speaker_box = pygame.Rect(220, 620, 60, 60)
             pygame.draw.rect(screen, (100, 100, 255), speaker_box)
             pygame.draw.rect(screen, (255, 255, 255), speaker_box, 3)
 
@@ -91,8 +90,8 @@ class CutScene():
             screen.blit(bot_image, bot_image_rect)
 
         # draw dialogue box
-        pygame.draw.rect(screen, (100, 100, 255), dialogue_box)
-        pygame.draw.rect(screen, (255, 255, 255), dialogue_box, 3)
+        pygame.draw.rect(screen, (100, 100, 255), (300, 620, 600, 60))
+        pygame.draw.rect(screen, (255, 255, 255), (300, 620, 600, 60), 3)
 
         # draw dialogue text
         dialogue_lines = wrap_text(current_line[0], self.fonts, 580)
@@ -257,8 +256,13 @@ class PatrolBattleScene(StoryBattleScene):
         # update the previous scene's data when the battle is over
         if self.battle_over:
             self.previous_scene.gears = self.gears
+            self.previous_scene.party.moving = True
+            self.previous_scene.party_menu.openable = True
             self.previous_scene.patrol_system.discovered_goon["destroyed"] = True
             self.previous_scene.patrol_system.discovered_goon = None
+            for goon in self.previous_scene.patrol_system.patrolling_goons:
+                if not goon["destroyed"] and goon["discovered"]:
+                    goon["discovered"] = False
 
 class AdventureScene():
     def __init__(self, fonts, font_cache, saved_data):
@@ -926,7 +930,6 @@ class LabScene(AdventureScene):
                     ("Grab them, they can help probably.", None)
                 ],
                 "draw_box": pygame.Rect(100, 300, 400, 60),
-                "input_box": pygame.Rect(510, 300, 100, 60),
                 "next_stage": "free_play",
                 "action": "take_gears"
             },
@@ -939,7 +942,6 @@ class LabScene(AdventureScene):
                     ("Click on your bots and select gun bot, go near it, and break it.", None)
                 ],
                 "draw_box": pygame.Rect(100, 300, 400, 60),
-                "input_box": pygame.Rect(510, 300, 100, 60),
                 "next_stage": "free_play",
                 "action": "break_door"
             },
@@ -952,7 +954,6 @@ class LabScene(AdventureScene):
                     ("Good luck!", None)
                 ],
                 "draw_box": pygame.Rect(100, 300, 400, 60),
-                "input_box": pygame.Rect(510, 300, 100, 60),
                 "next_stage": "free_play",
                 "action": "exit"
             },
@@ -1018,7 +1019,8 @@ class LabScene(AdventureScene):
         self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
         self.gears_box.draw(screen, self.fonts, self.text_cache)
         self.metal_door.draw(screen, self.fonts, self.text_cache)
-        self.exit_place.draw(screen, self.fonts, self.text_cache, self.metal_door.destroyed)
+        if self.metal_door.destroyed:
+            self.exit_place.draw(screen, self.fonts, self.text_cache)
 
         # draw sciengineer
         screen.blit(self.sciengineer_image, (100, 200))
@@ -1056,8 +1058,7 @@ class OutsideLabScene(AdventureScene):
                 "lines": [
                     ("Ready to save the world! Let's go!", "Gun Bot"),
                 ],
-                "draw_box": pygame.Rect(780, 575, 300, 60),
-                "input_box": pygame.Rect(1090, 575, 100, 60),
+                "draw_box": pygame.Rect(870, 575, 200, 60),
                 "next_stage": "checkpoint"
             },
             "checkpoint": {
@@ -1070,8 +1071,7 @@ class OutsideLabScene(AdventureScene):
                     ("Then do my magic and bam!", "Healer Bot"),
                     ("Let's go!", "Gun Bot")
                 ],
-                "draw_box": pygame.Rect(450, 500, 400, 60),
-                "input_box": pygame.Rect(860, 500, 100, 60),
+                "draw_box": pygame.Rect(450, 500, 300, 60),
                 "next_stage": "free_play"
             },
             "discovered": {
@@ -1079,8 +1079,7 @@ class OutsideLabScene(AdventureScene):
                     ("You have been discovered by a patrolling goon.", None),
                     ("Destroy it before it alerts the others.", None)
                 ],
-                "draw_box": pygame.Rect(350, 175, 400, 60),
-                "input_box": pygame.Rect(760, 175, 100, 60),
+                "draw_box": pygame.Rect(370, 175, 300, 60),
                 "next_stage": "free_play",
                 "action": "fight"
             }
@@ -1090,11 +1089,8 @@ class OutsideLabScene(AdventureScene):
         self.patrol_system = PatrolSystem([{
             "goon": PatrollingGoon(700, 250),
             "rect": pygame.Rect(700, 300, 50, 50),
-            "destroyed": False,
-            "discovered": False,
             "starting": (50, 300),
             "ending": (1150, 300),
-            "direction": 1,
             "speed": 8,
             "range": 200
         }])
@@ -1199,11 +1195,23 @@ class OutsideLabScene(AdventureScene):
         self.party.moving, self.party_menu.openable = self.checkpoint_runes.update(self.active_effects, self.party.moving, self.party_menu.openable)
 
     def draw_child(self, screen):
+        # draw the patrolling goon and its detection range
+        for goon in self.patrol_system.patrolling_goons:
+            if not goon["destroyed"]:
+                red_circle = pygame.Surface((goon["range"] * 2, goon["range"] * 2), pygame.SRCALPHA)
+                pygame.draw.circle(red_circle, (255, 0, 0, 50), (goon["range"], goon["range"]), goon["range"])
+                screen.blit(red_circle, (goon["rect"].centerx - goon["range"], goon["rect"].centery - goon["range"]))
+                screen.blit(goon["goon"].mini_image, goon["rect"])
+
+        # draw an indicator when the player is discovered
+        if self.patrol_system.discovered_goon:
+            exclamation_text = render_text(self.fonts, self.text_cache, 24, "!!", (255, 0, 0))
+            screen.blit(exclamation_text, (self.patrol_system.discovered_goon["rect"].centerx - 10, self.patrol_system.discovered_goon["rect"].centery - 30))
+
         # draw game elements
-        self.patrol_system.draw(screen, self.fonts, self.text_cache)
         self.checkpoint_runes.draw(screen, self.fonts, self.text_cache)
         self.bush_gears.draw(screen, self.fonts, self.text_cache)
-        self.exit_place.draw(screen, self.fonts, self.text_cache, True)
+        self.exit_place.draw(screen, self.fonts, self.text_cache)
         self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
 
 # ------------------------------
@@ -1240,7 +1248,198 @@ class LightningCutScene(CutScene):
         ]
 
         # next scene after the cutscene is done
-        self.next_scene = BlankScene
+        self.next_scene = OutsideLightningBuildingScene
+
+class OutsideLightningBuildingScene(AdventureScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # scene images
+        self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/outside_lightning_building/background.png").convert_alpha(), 2)
+
+        # scene additional walls
+        self.all_walls.extend([
+            # (x1, y1, x2, y2)
+
+            # bottom garbage sides
+            (0, 460, 225, 510),     # top side
+            (225, 510, 160, 540),   # inside top side
+            (160, 540, 160, 670),   # inside left side
+            (160, 670, 310, 680),   # inside bottom side
+            (310, 680, 380, 620),   # inside right side
+            (380, 620, 380, 730),   # right side
+
+            # top left garbage sides
+            (275, 0, 195, 125),     # left top side
+            (195, 125, 175, 230),   # left middle side
+            (175, 230, 215, 340),   # left bottom side
+            (215, 340, 285, 320),   # bottom side
+            (285, 320, 295, 130),   # right bottom side
+            (295, 130, 345, 100),   # right middle side
+            (345, 100, 285, 30),    # right top side
+
+            # top middle garbage sides
+            (630, 85, 565, 110),    # top side
+            (565, 110, 495, 300),   # left top side
+            (495, 300, 525, 520),   # left bottom side
+            (525, 520, 610, 550),   # bottom side
+            (610, 550, 660, 320),   # right bottom side
+            (660, 320, 630, 85),    # right top side
+
+            # top right garbage sides
+            (920, 115, 875, 410),   # left top side
+            (840, 455, 855, 500),   # left bottom side
+            (855, 505, 945, 485),   # bottom side
+            (945, 485, 1000, 325),  # right bottom side
+            (1000, 325, 1000, 115), # right top side
+
+            # lightning building sides
+            (740, 0, 740, 115),     # left side
+            (740, 115, 1200, 115)   # bottom side
+        ])
+
+        # create dialogue system for the scene
+        self.dialogue_system = DialogueSystem({
+            "first_line": {
+                "lines": [
+                    ("Dam, there's a lot of garbage here.", "Gun Bot")
+                ],
+                "draw_box": pygame.Rect(90, 20, 200, 60),
+                "next_stage": "free_play"
+            }
+        })
+
+        # create patrol system for the scene
+        self.patrol_system = PatrolSystem([
+            { # left row
+                "goon": PatrollingGoon(700, 250),
+                "rect": pygame.Rect(450, 25, 50, 50),
+                "starting": (475, 50),
+                "ending": (370, 425),
+                "speed": 2,
+                "range": 100
+            },
+            { # left row
+                "goon": PatrollingGoon(700, 250),
+                "rect": pygame.Rect(450, 25, 50, 50),
+                "starting": (475, 50),
+                "ending": (370, 425),
+                "speed": 3,
+                "range": 100
+            },
+            {# middle row
+                "goon": PatrollingGoon(700, 250),
+                "rect": pygame.Rect(760, 140, 50, 50),
+                "starting": (785, 165),
+                "ending": (710, 640),
+                "speed": 4,
+                "range": 100
+            },
+            { # bottom left row
+                "goon": PatrollingGoon(700, 250),
+                "rect": pygame.Rect(60, 340, 50, 50),
+                "starting": (85, 365),
+                "ending": (570, 640),
+                "speed": 3,
+                "range": 75
+            },
+            { # bottom row
+                "goon": PatrollingGoon(700, 250),
+                "rect": pygame.Rect(1075, 600, 50, 50),
+                "starting": (1100, 635),
+                "ending": (590, 635),
+                "speed": 3,
+                "range": 75
+            },
+            { # right row bottom
+                "goon": SleepyPatrollingGoon(700, 250),
+                "rect": pygame.Rect(1130, 460, 50, 50),
+                "starting": (1155, 485),
+                "ending": (1155, 485),
+                "speed": 1,
+                "range": 50
+            },
+            { # right row middle
+                "goon": SleepyPatrollingGoon(700, 250),
+                "rect": pygame.Rect(995, 290, 50, 50),
+                "starting": (1020, 315),
+                "ending": (1020, 315),
+                "speed": 1,
+                "range": 50
+            },
+            { # right row top
+                "goon": SleepyPatrollingGoon(700, 250),
+                "rect": pygame.Rect(1145, 155, 50, 50),
+                "starting": (1170, 180),
+                "ending": (1170, 180),
+                "speed": 1,
+                "range": 50
+            }
+        ])
+
+        # create game elements
+        self.party = Party((30, 100))
+        self.metal_garbage = MetalObject("Metal Garbage", pygame.Rect(110, 560, 50, 100), 5, [
+            pygame.image.load("assets/story/outside_lightning_building/metal_garbage_1.png").convert_alpha(),
+            pygame.image.load("assets/story/outside_lightning_building/metal_garbage_2.png").convert_alpha(),
+            pygame.image.load("assets/story/outside_lightning_building/metal_garbage_3.png").convert_alpha(),
+            pygame.image.load("assets/story/outside_lightning_building/metal_garbage_4.png").convert_alpha(),
+            pygame.image.load("assets/story/outside_lightning_building/metal_garbage_5.png").convert_alpha()
+        ])
+        self.garbage_gears = GearsObject("Collect Gears", pygame.Rect(110, 560, 50, 100), 10, 
+            pygame.image.load("assets/story/outside_lightning_building/garbage_gears.png").convert_alpha(), None)
+        self.exit_place = ExitPlace("Enter Building", pygame.Rect(1010, 65, 170, 50))
+
+    def handle_child_input(self, events):
+        for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+                # handle dialogue system input
+                self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
+
+                # handle other inputs when in free play stage
+                if self.dialogue_system.current_stage == "free_play":
+
+                    # fight patrolling goons if discovered
+                    fight = self.patrol_system.handle_input(event)
+                    if fight:
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                        return PatrolBattleScene(self.fonts, self.font_cache, self.saved_data)
+
+                    # destroy metal garbage
+                    self.metal_garbage.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+                    if self.metal_garbage.just_destroyed:
+                        self.metal_garbage.just_destroyed = False
+                        return self
+
+                    # collect gears if metal garbage is destroyed
+                    if self.metal_garbage.destroyed:
+                        self.gears = self.garbage_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
+
+                    # handle exit place input
+                    exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+                    # exit the scene
+                    if exit:
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                        return BlankScene(self.fonts, self.font_cache, self.saved_data)
+
+        return self
+
+    def update(self):
+        super().update()
+
+        # update patrol goons
+        self.party.moving, self.party_menu.open, self.party_menu.openable = self.patrol_system.update(self.party.rect, self.party.moving, self.party_menu.open, self.party_menu.openable)
+
+    def draw_child(self, screen):
+        # draw game elements
+        self.patrol_system.draw(screen, self.fonts, self.text_cache)
+        self.metal_garbage.draw(screen, self.fonts, self.text_cache)
+        if self.metal_garbage.destroyed:
+            self.garbage_gears.draw(screen, self.fonts, self.text_cache)
+        self.exit_place.draw(screen, self.fonts, self.text_cache)
+        self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
 
 # ------------------------------
 # BLANK SCENE
