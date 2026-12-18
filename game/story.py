@@ -5,7 +5,7 @@ import pygame
 
 # import game modules
 from .adventure import Party, PartyMenu, DialogueSystem, PatrolSystem, ExitPlace, GearsObject, MetalObject, CheckpointRunes
-from .bots import GunBot, HealerBot
+from .bots import GunBot, HealerBot, ElectricBot
 from .effects import FloatingText
 from .goons import DummyGoon, PatrollingGoon, SleepyPatrollingGoon
 from .helper import wrap_text, dynamic_text, render_text
@@ -460,7 +460,7 @@ class TutorialBattleScene(StoryBattleScene):
 
         # create player bots
         self.gun_bot = GunBot(250, 150)
-        self.healer_bot = HealerBot(250, 350)
+        self.healer_bot = HealerBot(250, 325)
 
         # create enemy goons
         self.dummy_goon = DummyGoon(700, 250)
@@ -1533,7 +1533,7 @@ class LightningBuildingFloor1Scene(AdventureScene):
         self.exit_place.draw(screen, self.fonts, self.text_cache)
 
 # ------------------------------
-# BLANK SCENE
+# TEMP SCENE CLASSES
 # ------------------------------
 
 class BlankScene():
@@ -1697,3 +1697,33 @@ class BlankScene():
             confirm_text = render_text(self.fonts, self.text_cache, 30, "Confirm", (255, 255, 255))
             confirm_text_rect = confirm_text.get_rect(center=self.confirm_button_rect.center)
             screen.blit(confirm_text, confirm_text_rect)
+
+class TestBattleScene(StoryBattleScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # create player bots
+        self.gun_bot = GunBot(250, 150)
+        self.healer_bot = HealerBot(250, 325)
+        self.electric_bot = ElectricBot(250, 500)
+
+        # create enemy goons
+        self.goon1 = DummyGoon(700, 100)
+        self.goon2 = DummyGoon(700, 300)
+        self.goon3 = DummyGoon(700, 500)
+
+        # list of characters
+        self.player_bots = [self.gun_bot, self.healer_bot, self.electric_bot]
+        self.enemy_goons = [self.goon1, self.goon2, self.goon3]
+
+        # load character images
+        for bot in self.player_bots:
+            bot.load_images()
+        for goon in self.enemy_goons:
+            goon.load_images()
+
+    def update(self):
+        super().update()
+
+        # stay in the testing scene
+        self.battle_over = False

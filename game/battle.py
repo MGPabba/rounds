@@ -7,7 +7,7 @@ import math
 
 # import game modules
 from .helper import dynamic_text, render_text
-from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, HealProjectile, GlitchyHealProjectile
+from .effects import FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, LightningProjectile, HealProjectile, GlitchyHealProjectile
 
 # ------------------------------
 # BOTTOM BOXES
@@ -1225,6 +1225,8 @@ class Execution:
                 # perform the action chosen on the target character
                 if chosen_action == "Barrage":
                     active_bot.perform_action(player_bots, enemy_goons, active_effects, enemy_goons, chosen_action, None)
+                elif chosen_action == "Lightning":
+                    active_bot.perform_action(player_bots, enemy_goons, active_effects, char, chosen_action)
                 else:
                     active_bot.perform_action(active_effects, char, chosen_action)
                 
@@ -1432,7 +1434,7 @@ class Execution:
     def update_active_effects(self, player_bots, enemy_goons, active_effects):
         # update and remove effects
         for effect in active_effects[:]:
-            if isinstance(effect, (FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile)):
+            if isinstance(effect, (FloatingText, ShieldProjectile, GlitchyBlockProjectile, LaserProjectile, LightningProjectile)):
                 effect.update()
             elif isinstance(effect, (HealProjectile, GlitchyHealProjectile)):
                 effect.update(active_effects)

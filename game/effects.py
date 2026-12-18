@@ -552,7 +552,7 @@ class GlitchyBlockProjectile(GlitchyProjectile):
         pygame.draw.rect(screen, self.color, (self.x + self.shake_x, self.y + self.shake_y, 10, 10), 2)
 
 # ------------------------------
-# LASER PROJECTILE CLASS
+# LINE PROJECTILE CLASSES
 # ------------------------------
 
 class LaserProjectile():
@@ -580,3 +580,48 @@ class LaserProjectile():
         else:
             pygame.draw.line(laser_surface, (255, 50, 255, self.alpha), self.start_pos, self.end_pos, 3)
         screen.blit(laser_surface, (0, 0))
+
+class LightningProjectile():
+    def __init__(self, start_pos, end_pos, pathway_type):
+        # basic lightning projectile info
+        self.start_pos = start_pos
+        self.end_pos = end_pos
+        self.pathway_type = pathway_type
+        self.timer = 50
+        self.alpha = 255
+        self.active = True
+
+        # generate random points for lightning effect
+        if self.pathway_type == "Initial":
+            self.segments = 40
+        else:
+            self.segments = 20
+        self.points = [self.start_pos]
+        dx = self.end_pos[0] - self.start_pos[0]
+        dy = self.end_pos[1] - self.start_pos[1]
+        for i in range(1, self.segments):
+            progress = i / self.segments
+            base_x = self.start_pos[0] + dx * progress
+            base_y = self.start_pos[1] + dy * progress
+            offset_x = random.randint(-10, 10)
+            offset_y = random.randint(-10, 10)
+            self.points.append((base_x + offset_x, base_y + offset_y))
+        self.points.append(self.end_pos)
+
+    def update(self):
+        # decrease timer and alpha, disappear when timer runs out
+        self.timer -= 1
+        if self.timer < 20:
+            self.alpha = int((self.timer / 20) * 255)
+        if self.timer <= 0:
+            self.active = False
+
+    def draw(self, screen):
+        # draw a lightning with fading effect
+        lightning_surface = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+        if self.timer > 20:
+            line_color = (255, 255, 0, 255)
+        else:
+            line_color = (255, 255, 0, self.alpha)
+        pygame.draw.lines(lightning_surface, line_color, False, self.points, 4)
+        screen.blit(lightning_surface, (0, 0))

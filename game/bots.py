@@ -19,7 +19,8 @@ from .effects import (
     GlitchyDamageProjectile,
     GlitchyHealProjectile,
     GlitchyBlockProjectile,
-    LaserProjectile
+    LaserProjectile,
+    LightningProjectile
 )
 
 # ------------------------------
@@ -520,6 +521,91 @@ class HealerBot(StoryBot):
         # add action stats to lore text
         if action["name"] == "Heal":
             lore.append((f"Heal: {action['heal']}", "normal"))
+
+class ElectricBot(StoryBot):
+    def __init__(self, x, y):
+        super().__init__(x, y)
+
+        # electric bot specific info
+        self.name = "Electric Bot"
+        self.description = "A bot full of electricity."
+
+        # colors
+        self.box_background_color = (200, 200, 0)
+        self.button_color = (220, 220, 50)
+        self.button_hover_color = (240, 240, 100)
+        self.text_used_color = (255, 240, 100)
+
+        # images
+        self.idle_images_path = [
+            "assets/bots/electric_bot/electric_bot_idle_1.png",
+            "assets/bots/electric_bot/electric_bot_idle_2.png"
+        ]
+        self.active_image_path = "assets/bots/electric_bot/electric_bot_active.png"
+        self.hurt_image_path = "assets/bots/electric_bot/electric_bot_hurt.png"
+        self.dead_image_path = "assets/bots/electric_bot/electric_bot_dead.png"
+        self.mini_image_path = "assets/bots/electric_bot/electric_bot_mini.png"
+
+        # action dictionary
+        self.actions = [
+            {
+                "name": "Lightning",
+                "damage": 1,
+                "chain_amount": 2,
+                "used": False,
+                "target_state": "Target Enemy",
+                "image_path": "assets/bots/electric_bot/electric_bot_lightning.png",
+                "image": None,
+                "sound": pygame.mixer.Sound("assets/bots/electric_bot/electric_bot_lightning_sound.ogg"),
+                "description": "Shoots a lightning bolt that chains between enemies dealing damage.",
+                "scroll": 65,
+                "projectile_offset": (0, 0)
+            }
+        ]
+
+    def save_data(self, saved_data):
+        # save bot action data
+        saved_data["story_mode"]["checkpoint"]["player_bots"]["Electric Bot"] = {
+            0: {
+                "damage": self.actions[0]["damage"],
+                "chain_amount": self.actions[0]["chain_amount"]
+            }
+        }
+
+    def perform_action(self, player_bots, enemy_goons, active_effects, target_char, chosen_action):
+        # perform action on target character based on which action is chosen
+        if chosen_action == "Lightning":
+            self.actions[0]["sound"].play()
+            goons_hit = []
+
+            # damage on target goon
+            damage, reduction = self.damage_calculations(target_char, self.actions[0]["damage"])
+            target_char.take_damage(player_bots, enemy_goons, active_effects, damage, reduction)
+            goons_hit.append(target_char)
+            active_effects.append(LightningProjectile((self.rect.centerx + self.actions[0]["projectile_offset"][0], self.rect.centery + self.actions[0]["projectile_offset"][1]), (target_char.rect.centerx, target_char.rect.centery), "Initial"))
+
+            # chain damage on other goons
+            for _ in range(self.actions[0]["chain_amount"] - 1):
+
+                # find valid targets to damage
+                valid_targets = []
+                for goon in enemy_goons:
+                    if goon.real_health > 0 and goon not in goons_hit:
+                        valid_targets.append(goon)
+
+                # chain to a random valid target
+                if valid_targets:
+                    next_target = random.choice(valid_targets)
+                    damage, reduction = self.damage_calculations(next_target, self.actions[0]["damage"])
+                    next_target.take_damage(player_bots, enemy_goons, active_effects, damage, reduction)
+                    goons_hit.append(next_target)
+                    active_effects.append(LightningProjectile((goons_hit[-2].rect.centerx, goons_hit[-2].rect.centery), (next_target.rect.centerx, next_target.rect.centery), "Chained"))
+
+    def lore_stats_text(self, lore, action):
+        # add action stats to lore text
+        if action["name"] == "Lightning":
+            lore.append((f"Damage: {action['damage']}", "normal"))
+            lore.append((f"Chains: {action['chain_amount']}", "normal"))
 
 # ------------------------------
 # ENDLESS BOT CLASSES

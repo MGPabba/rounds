@@ -928,7 +928,7 @@ class SleepyPatrollingGoon(Goon):
     name = "Sleepy Patrolling Goon"
     description = "A patrolling robot thats supposed to be patrolling the streets. It deals a lot of damage to a bot it finds."
     target = "Bot"
-    projectile_offset = (-16, -25)
+    projectile_offset = (-7, -25)
 
     # images
     idle_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_idle.png"
