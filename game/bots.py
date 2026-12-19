@@ -544,7 +544,8 @@ class ElectricBot(StoryBot):
         self.active_image_path = "assets/bots/electric_bot/electric_bot_active.png"
         self.hurt_image_path = "assets/bots/electric_bot/electric_bot_hurt.png"
         self.dead_image_path = "assets/bots/electric_bot/electric_bot_dead.png"
-        self.mini_image_path = "assets/bots/electric_bot/electric_bot_mini.png"
+        self.mini_image_path = "assets/bots/electric_bot/electric_bot.png"
+        self.regular_image_path = "assets/bots/electric_bot/electric_bot.png"
 
         # action dictionary
         self.actions = [
@@ -562,6 +563,12 @@ class ElectricBot(StoryBot):
                 "projectile_offset": (0, 0)
             }
         ]
+
+    def load_images(self):
+        super().load_images()
+
+        # load bot regular image
+        self.regular_image = pygame.image.load(self.regular_image_path).convert_alpha()
 
     def save_data(self, saved_data):
         # save bot action data

@@ -100,10 +100,23 @@ class Party:
         if self.selected == "All Bots":
             bot_image_1 = all_bots["Gun Bot"]["image"]
             bot_image_2 = all_bots["Healer Bot"]["image"]
-            bot_image_rect_1 = bot_image_1.get_rect(center=(self.rect.centerx - 25, self.rect.centery))
-            bot_image_rect_2 = bot_image_2.get_rect(center=(self.rect.centerx + 25, self.rect.centery))
-            screen.blit(bot_image_1, bot_image_rect_1)
-            screen.blit(bot_image_2, bot_image_rect_2)
+
+            # include Electric Bot if it is unlocked
+            if all_bots["Electric Bot"]["unlocked"]:
+                bot_image_3 = all_bots["Electric Bot"]["image"]
+                bot_image_rect_1 = bot_image_1.get_rect(center=(self.rect.centerx - 30, self.rect.centery))
+                bot_image_rect_2 = bot_image_2.get_rect(center=(self.rect.centerx, self.rect.centery))
+                bot_image_rect_3 = bot_image_3.get_rect(center=(self.rect.centerx + 30, self.rect.centery))
+                screen.blit(bot_image_1, bot_image_rect_1)
+                screen.blit(bot_image_2, bot_image_rect_2)
+                screen.blit(bot_image_3, bot_image_rect_3)
+
+            # draw only starter bots
+            else:
+                bot_image_rect_1 = bot_image_1.get_rect(center=(self.rect.centerx - 25, self.rect.centery))
+                bot_image_rect_2 = bot_image_2.get_rect(center=(self.rect.centerx + 25, self.rect.centery))
+                screen.blit(bot_image_1, bot_image_rect_1)
+                screen.blit(bot_image_2, bot_image_rect_2)
 
         # draw individual bot based on the selected bot
         else:
@@ -223,8 +236,12 @@ class PartyMenu:
                 screen.blit(bot_text, bot_text_rect)
 
                 # draw bot image
-                bot_image_rect = bot.idle_images[2].get_rect(center=(bot_menu_rect.centerx, bot_menu_rect.y + 85))
-                screen.blit(bot.idle_images[2], bot_image_rect)
+                if bot.name == "Electric Bot":
+                    bot_image = bot.regular_image
+                else:
+                    bot_image = bot.idle_images[2]
+                bot_image_rect = bot_image.get_rect(center=(bot_menu_rect.centerx, bot_menu_rect.y + 85))
+                screen.blit(bot_image, bot_image_rect)
 
 # ------------------------------
 # GAME SYSTEMS CLASSES
@@ -669,3 +686,87 @@ class CheckpointRunes:
         # draw checkpoint runes hover box
         else:
             draw_hover_box(screen, fonts, text_cache, self.rect, "Checkpoint Runes")
+
+class ElectricCharge:
+    def __init__(self, rect):
+        # electric charge info
+        self.rect = rect
+        self.points = []
+
+        # electric charge state
+        self.current_charge = 0
+        self.max_charge = 150
+        self.charging = False
+        self.charged = False
+
+        # sound effects
+        self.electric_charge_sound = pygame.mixer.Sound("assets/story/adventure/electric_charge_sound.ogg")
+        self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
+
+    def handle_input(self, event, fonts, active_effects, party_rect, party_selected):
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and not self.charged and self.rect.collidepoint(event.pos):
+
+            # check if correct bot and close enough
+            valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "Electric Bot", self.rect, "You need a bot that", "can charge electricity", self.error_sound)
+
+            # start charging
+            if valid_interaction:
+                self.charging = True
+
+        # stop charging
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1 and self.charging:
+            self.charging = False
+
+    def update(self, party_rect):
+        # deplete charge when not charging and not fully charged
+        if not self.charged and not self.charging and self.current_charge > 0:
+            self.current_charge -= 1
+
+        # charge when charging
+        if self.charging:
+            mouse_pos = pygame.mouse.get_pos()
+
+            # increase the charge
+            self.current_charge += 1
+
+            # create a lightning effect
+            if self.current_charge % 5 == 0:
+                self.electric_charge_sound.play()
+                segments = 5
+                start_pos = (party_rect.centerx, party_rect.centery)
+                end_pos = (mouse_pos[0], mouse_pos[1])
+                self.points = [start_pos]
+                dx = end_pos[0] - start_pos[0]
+                dy = end_pos[1] - start_pos[1]
+                for i in range(1, segments):
+                    progress = i / segments
+                    base_x = start_pos[0] + dx * progress
+                    base_y = start_pos[1] + dy * progress
+                    offset_x = random.randint(-10, 10)
+                    offset_y = random.randint(-10, 10)
+                    self.points.append((base_x + offset_x, base_y + offset_y))
+                self.points.append(end_pos)
+
+            # stop charging is mouse is moved away
+            if not self.rect.collidepoint(mouse_pos):
+                self.charging = False
+
+            # finish charging when fully charged
+            if self.current_charge >= self.max_charge:
+                self.current_charge = self.max_charge
+                self.charging = False
+                self.charged = True
+                self.points = []
+
+    def draw(self, screen, fonts, text_cache):
+        # draw electric charge bar
+        pygame.draw.rect(screen, (0, 255, 255), (self.rect.x, self.rect.y, (self.rect.width) * (self.current_charge / self.max_charge), self.rect.height))
+        pygame.draw.rect(screen, (0, 255, 255), self.rect, 3)
+
+        # draw electric charge hover box
+        if not self.charged:
+            draw_hover_box(screen, fonts, text_cache, self.rect, "Charge")
+
+        # draw lightning effect when charging
+        if self.points and self.charging:
+            pygame.draw.lines(screen, (255, 255, 0), False, self.points, 4)

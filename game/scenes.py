@@ -186,6 +186,7 @@ class MainMenuScene():
                         self.saved_data["endless_mode"]["scene"] = None
                         self.saved_data["endless_mode"]["music_path"] = None
                         self.saved_data["endless_mode"]["rounds_survived"] = 0
+                        self.saved_data["story_mode"]["all_bots"]["Electric Bot"]["unlocked"] = False
                         self.saved_data["story_mode"]["current_scene"]["scene"] = None
                         self.saved_data["story_mode"]["current_scene"]["music_path"] = None
                         self.saved_data["story_mode"]["current_scene"]["player_bots"] = []
@@ -910,7 +911,7 @@ class EndlessModeScene(BattleScene):
                 self.battle_state,
                 self.lore_scroll, self.lore_target_scroll,
                 self.gears, self.rounds,
-                self.gun_bot, self.elemental_bot)
+                self.elemental_bot)
             if self.battle_state != "Game Over":
                 if self.rounds - 1 > self.saved_data["endless_mode"]["rounds_survived"]:
                     self.saved_data["endless_mode"]["rounds_survived"] = self.rounds - 1

@@ -1367,7 +1367,7 @@ class Execution:
 
         return battle_state, active_bot, chosen_action, inspecting_character
 
-    def round_end(self, player_bots, enemy_goons, active_effects, battle_state, lore_scroll, lore_target_scroll, gears, rounds, gun_bot, elemental_bot):
+    def round_end(self, player_bots, enemy_goons, active_effects, battle_state, lore_scroll, lore_target_scroll, gears, rounds, elemental_bot):
         # does fire damage to characters on fire
         for char in player_bots + enemy_goons:
             if char.real_health > 0 and char.fire_rounds > 0:
@@ -1403,7 +1403,8 @@ class Execution:
         for bot in player_bots:
             if bot.frozen_rounds > 0:
                 bot.acted = True
-        gun_bot.reset_gun_aiming()
+            if bot.name == "Gun Bot":
+                bot.reset_gun_aiming()
         battle_state = "Player Turn"
         rounds += 1
 

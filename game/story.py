@@ -2,11 +2,12 @@
 
 # import libraries
 import pygame
+import random
 
 # import game modules
-from .adventure import Party, PartyMenu, DialogueSystem, PatrolSystem, ExitPlace, GearsObject, MetalObject, CheckpointRunes
+from .adventure import draw_hover_box, Party, PartyMenu, DialogueSystem, PatrolSystem, ExitPlace, GearsObject, MetalObject, CheckpointRunes, ElectricCharge
 from .bots import GunBot, HealerBot, ElectricBot
-from .effects import FloatingText
+from .effects import FloatingText, LightningProjectile
 from .goons import DummyGoon, PatrollingGoon, SleepyPatrollingGoon
 from .helper import wrap_text, dynamic_text, render_text
 from .battle import SystemBox, Execution
@@ -121,10 +122,7 @@ class StoryBattleScene(BattleScene):
         self.saved_data["story_mode"]["previous_scene"]["scene"] = self.saved_data["story_mode"]["current_scene"]["scene"]
         self.saved_data["story_mode"]["previous_scene"]["music_path"] = self.saved_data["story_mode"]["current_scene"]["music_path"]
         self.saved_data["story_mode"]["current_scene"]["scene"] = self
-        if self.saved_data["story_mode"]["current_scene"]["player_bots"]:
-            self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
-            self.gun_bot = self.player_bots[0]
-            self.healer_bot = self.player_bots[1]
+        self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
         self.gears = self.saved_data["story_mode"]["current_scene"]["gears"]
 
         # scene music
@@ -232,8 +230,7 @@ class StoryBattleScene(BattleScene):
                 self.player_bots, self.enemy_goons, self.active_effects,
                 self.battle_state,
                 self.lore_scroll, self.lore_target_scroll,
-                self.gears, self.rounds,
-                self.gun_bot, None)
+                self.gears, self.rounds, None)
 
         # check if battle is over
         if not self.enemy_goons and not self.active_effects:
@@ -317,6 +314,9 @@ class AdventureScene():
         #self.healer_bot = HealerBot(250, 350)
         #self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
         #self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
+        #if self.all_bots["Electric Bot"]["unlocked"]:
+        #    self.electric_bot = ElectricBot(250, 250)
+        #    self.player_bots.append(self.electric_bot)
         #for bot in self.player_bots:
         #    bot.load_images()
         #    self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
@@ -399,7 +399,10 @@ class AdventureScene():
 
         # draw all active effects
         for effect in self.active_effects:
-            effect.draw(screen, self.fonts, self.text_cache)
+            if isinstance(effect, FloatingText):
+                effect.draw(screen, self.fonts, self.text_cache)
+            else:
+                effect.draw(screen)
 
 # ------------------------------
 # CHAPTER 1 CLASSES
@@ -1523,7 +1526,7 @@ class LightningBuildingFloor1Scene(AdventureScene):
                 # exit the scene
                 if exit:
                     self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
-                    return BlankScene(self.fonts, self.font_cache, self.saved_data)
+                    return LightningLabScene(self.fonts, self.font_cache, self.saved_data)
 
         return self
 
@@ -1531,6 +1534,578 @@ class LightningBuildingFloor1Scene(AdventureScene):
         # draw game elements
         self.gears_box.draw(screen, self.fonts, self.text_cache)
         self.exit_place.draw(screen, self.fonts, self.text_cache)
+
+class LightningLabScene(AdventureScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # scene sound effects
+        self.lightning_sound = pygame.mixer.Sound("assets/story/lightning/lightning_sound.ogg")
+        self.switch_sound = pygame.mixer.Sound("assets/story/lightning_lab/switch_sound.ogg")
+
+        # scene images
+        self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/lightning_lab/background.png").convert_alpha(), 2)
+        self.sciengineer_image = pygame.image.load("assets/story/lightning_lab/sciengineer.png").convert_alpha()
+        self.e_bot_image = pygame.image.load("assets/bots/electric_bot/electric_bot.png").convert_alpha()
+
+        # scene additional walls
+        self.all_walls.extend([
+            # (x1, y1, x2, y2)
+
+            # lab walls
+            (1180, 0, 1180, 730),   # right wall
+            (0, 710, 1200, 710),    # bottom wall
+            (20, 0, 20, 730),       # left wall
+
+            # computer sides
+            (130, 585, 225, 585),   # top side
+            (225, 585, 225, 650),   # right side
+            (225, 650, 130, 650),   # bottom side
+            (130, 650, 130, 585),   # left side
+            (155, 665, 195, 665),   # stand bottom side
+
+            # other area sides
+            (0, 365, 1200, 365),     # experiment bottom side
+            (0, 385, 125, 385)       # charge bottom side
+        ])
+
+        # create dialogue system for the scene
+        self.dialogue_system = DialogueSystem({
+            "first_line": {
+                "lines": [
+                    ("Wha..", None),
+                    ("How'd you get in here you aliens?", None),
+                    ("I've placed a magic protection on every window and door in this building.", None),
+                    ("It prevents anything not from this world from entering.", None),
+                    ("But you're here.", None),
+                    ("Which means you must be a robot, probably made by a fellow sciengineer.", None),
+                    ("Yes, we are bots who come in peace.", "Healer Bot"),
+                    ("We saw the giant lightning strike on this building and came to investigate.", "Gun Bot"),
+                    ("Oh that, I'm trying to make a bot of my own.", None),
+                    ("It can in theory harness the magic of electricity.", None),
+                    ("Maybe you can help me?", None),
+                    ("If we can get it to work, it can join you in your fight to defend the world.", None)
+                ],
+                "draw_box": pygame.Rect(660, 370, 400, 60),
+                "next_stage": "free_play"
+            },
+            "failure": {
+                "lines": [
+                    ("Hello my bot!", None),
+                    ("Hello?", None),
+                    ("That didn't work. But you saw those sparks, right?", None),
+                    ("We are close. Let's try again.", None)
+                ],
+                "draw_box": pygame.Rect(760, 200, 300, 60),
+                "next_stage": "free_play"
+            },
+            "success": {
+                "lines": [
+                    ("Hello my bot!", None),
+                    ("Sup!", "Electric Bot"),
+                    ("OMG IT WORKED!!!", None),
+                    ("Thank you so much for y'all help.", None),
+                    ("My bot, I have made you to help defend our world.", None),
+                    ("You have more power than I can think of.", None),
+                    ("Use it wisely.", None)
+                ],
+                "draw_box": pygame.Rect(760, 200, 300, 60),
+                "next_stage": "aliens",
+                "action": "unlock_bot"
+            },
+            "aliens": {
+                "lines": [
+                    ("It seems our experiment has attracted a lot of attention.", None),
+                    ("Look at the security cameras.", None),
+                    ("The building is surrounded by aliens.", None),
+                    ("You can't survive by just going out the front door.", None)
+                ],
+                "draw_box": pygame.Rect(50, 515, 250, 60),
+                "next_stage": "escape"
+            },
+            "escape": {
+                "lines": [
+                    ("Go up the floors to the top of the building.", None),
+                    ("I'll turn on my experiment again.", None),
+                    ("Use that distraction to escape.", None),
+                    ("But the power is fried from the successful experiment.", None),
+                    ("The door is shut down.", None),
+                    ("It needs power to open.", None),
+                    ("My dear electric bot, you must learn to channel your power and charge it.", None)
+                ],
+                "draw_box": pygame.Rect(30, 400, 350, 60),
+                "next_stage": "free_play"
+            }
+        })
+
+        # create game elements
+        self.party = Party((1060, 650))
+        self.door_charge = ElectricCharge(pygame.Rect(20, 355, 100, 30))
+        self.exit_place = ExitPlace("Upstairs", pygame.Rect(0, 386, 20, 124))
+
+        # puzzle elements rectangles
+        self.power_on_rect = pygame.Rect(994, 340, 20, 20)
+        self.e_bot_rect = pygame.Rect(1025, 85, 100, 100)
+
+        # puzzle state
+        self.experiment_successful = False
+
+        # create switches for puzzle
+        self.switches = [
+            { # column 1 row 1
+                "position": (200, 148),
+                "power": True,
+                "target_power": True
+            },
+            { # column 1 row 2
+                "position": (195, 190),
+                "power": True,
+                "target_power": False
+            },
+            { # column 1 row 3
+                "position": (185, 228),
+                "power": True,
+                "target_power": True
+            },
+            { # column 1 row 4
+                "position": (197, 265),
+                "power": True,
+                "target_power": False
+            },
+            { # column 1 row 5
+                "position": (180, 325),
+                "power": True,
+                "target_power": True
+            },
+            { # column 2 row 1
+                "position": (295, 155),
+                "power": True,
+                "target_power": True
+            },
+            { # column 2 row 2
+                "position": (305, 195),
+                "power": True,
+                "target_power": True
+            },
+            { # column 2 row 3
+                "position": (285, 227),
+                "power": True,
+                "target_power": False
+            },
+            { # column 2 row 4
+                "position": (285, 285),
+                "power": True,
+                "target_power": False
+            },
+            { # column 2 row 5
+                "position": (270, 315),
+                "power": True,
+                "target_power": True
+            },
+            { # column 3 row 1
+                "position": (415, 133),
+                "power": True,
+                "target_power": True
+            },
+            { # column 3 row 2
+                "position": (470, 180),
+                "power": True,
+                "target_power": False
+            },
+            { # column 3 row 3
+                "position": (462, 200),
+                "power": True,
+                "target_power": True
+            },
+            { # column 3 row 4
+                "position": (425, 230),
+                "power": True,
+                "target_power": True
+            },
+            { # column 3 row 5
+                "position": (414, 311),
+                "power": True,
+                "target_power": False
+            }
+        ]
+
+        # create tubes for puzzle
+        self.tubes = [
+            { # column 1 row 1
+                "rect": pygame.Rect(610, 128, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 2, 3]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 1 row 2
+                "rect": pygame.Rect(610, 178, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 1 row 3
+                "rect": pygame.Rect(610, 228, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 3]),
+                "target_orientation": 2,
+                "correct_path": True
+            },
+            { # column 1 row 4
+                "rect": pygame.Rect(610, 278, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 1,
+                "correct_path": True
+            },
+            { # column 1 row 5
+                "rect": pygame.Rect(610, 328, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([1, 2, 3]),
+                "target_orientation": 0,
+                "correct_path": True
+            },
+            { # column 1-2 row 1
+                "rect": pygame.Rect(660, 128, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 1-2 row 3
+                "rect": pygame.Rect(660, 228, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 1-2 row 5
+                "rect": pygame.Rect(660, 328, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": True
+            },
+            { # column 2 row 1
+                "rect": pygame.Rect(710, 128, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 2 row 2
+                "rect": pygame.Rect(710, 178, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 2, 3]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 2 row 3
+                "rect": pygame.Rect(710, 228, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 2, 3]),
+                "target_orientation": 1,
+                "correct_path": True
+            },
+            { # column 2 row 4
+                "rect": pygame.Rect(710, 278, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 1,
+                "correct_path": True
+            },
+            { # column 2 row 5
+                "rect": pygame.Rect(710, 328, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 2]),
+                "target_orientation": 3,
+                "correct_path": True
+            },
+            { # column 2-3 row 1
+                "rect": pygame.Rect(760, 128, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 2-3 row 3
+                "rect": pygame.Rect(760, 228, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": True
+            },
+            { # column 2-3 row 5
+                "rect": pygame.Rect(760, 328, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 3 row 1
+                "rect": pygame.Rect(810, 128, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 2, 3]),
+                "target_orientation": 1,
+                "correct_path": True
+            },
+            { # column 3 row 2
+                "rect": pygame.Rect(810, 178, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 1,
+                "correct_path": True
+            },
+            { # column 3 row 3
+                "rect": pygame.Rect(810, 228, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 2]),
+                "target_orientation": 3,
+                "correct_path": True
+            },
+            { # column 3 row 4
+                "rect": pygame.Rect(810, 278, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 3 row 5
+                "rect": pygame.Rect(810, 328, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 2, 3]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 3-4 row 1
+                "rect": pygame.Rect(860, 128, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": True
+            },
+            { # column 3-4 row 3
+                "rect": pygame.Rect(860, 228, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 3-4 row 5
+                "rect": pygame.Rect(860, 328, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 4 row 1
+                "rect": pygame.Rect(910, 128, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 3]),
+                "target_orientation": 2,
+                "correct_path": True
+            },
+            { # column 4 row 2
+                "rect": pygame.Rect(910, 178, 10, 10),
+                "type": "line",
+                "orientation": random.choice([0, 1]),
+                "target_orientation": 1,
+                "correct_path": True
+            },
+            { # column 4 row 3
+                "rect": pygame.Rect(910, 228, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([1, 2, 3]),
+                "target_orientation": 0,
+                "correct_path": True
+            },
+            { # column 4 row 4
+                "rect": pygame.Rect(910, 278, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 2, 3]),
+                "target_orientation": 0,
+                "correct_path": False
+            },
+            { # column 4 row 5
+                "rect": pygame.Rect(910, 328, 10, 10),
+                "type": "corner",
+                "orientation": random.choice([0, 1, 2, 3]),
+                "target_orientation": 0,
+                "correct_path": False
+            }
+        ]
+
+    def handle_child_input(self, events):
+        for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+                # handle dialogue system input
+                self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
+                if self.dialogue_system.action == "unlock_bot":
+                    self.dialogue_system.action = None
+                    self.all_bots[self.electric_bot.name]["unlocked"] = True
+
+                # handle other inputs when in free play stage
+                if self.dialogue_system.current_stage == "free_play":
+
+                    # handle puzzle inputs
+                    if not self.experiment_successful:
+
+                        # handle switches input
+                        for switch in self.switches:
+                            switch_rect = pygame.Rect(switch["position"][0] - 5, switch["position"][1] - 5, 10, 10)
+                            if switch_rect.collidepoint(event.pos):
+                                self.switch_sound.play()
+                                switch["power"] = not switch["power"]
+
+                        # handle tubes input
+                        for tube in self.tubes:
+                            if tube["rect"].collidepoint(event.pos):
+                                self.switch_sound.play()
+                                if tube["type"] == "line":
+                                    tube["orientation"] = (tube["orientation"] + 1) % 2
+                                elif tube["type"] == "corner":
+                                    tube["orientation"] = (tube["orientation"] + 1) % 4
+
+                        # check is successful experiment
+                        if self.power_on_rect.collidepoint(event.pos):
+
+                            # create lightning effect
+                            self.lightning_sound.play()
+                            self.active_effects.append(LightningProjectile((random.randint(0, 400), 0), (self.e_bot_rect.centerx, self.e_bot_rect.centery), "Power"))
+                            self.active_effects.append(LightningProjectile((random.randint(400, 800), 0), (self.e_bot_rect.centerx, self.e_bot_rect.centery), "Power"))
+                            self.active_effects.append(LightningProjectile((random.randint(800, 1000), 0), (self.e_bot_rect.centerx, self.e_bot_rect.centery), "Power"))
+                            self.active_effects.append(LightningProjectile((random.randint(1000, 1100), 0), (self.e_bot_rect.centerx, self.e_bot_rect.centery), "Power"))
+                            self.active_effects.append(LightningProjectile((random.randint(1100, 1200), 0), (self.e_bot_rect.centerx, self.e_bot_rect.centery), "Power"))
+
+                            # check if all switches and tubes are in the correct state
+                            self.experiment_successful = True
+                            for switch in self.switches:
+                                if switch["power"] != switch["target_power"]:
+                                    self.experiment_successful = False
+                                    break
+                            for tube in self.tubes:
+                                if tube["correct_path"] and tube["orientation"] != tube["target_orientation"]:
+                                    self.experiment_successful = False
+                                    break
+
+                            # enter into dialogue stage based on experiment success
+                            self.party.moving = False
+                            self.party_menu.openable = False
+                            if not self.experiment_successful:
+                                self.dialogue_system.current_stage = "failure"
+                            else:
+                                self.dialogue_system.current_stage = "success"
+
+                                # unlock electric bot
+                                self.electric_bot = ElectricBot(250, 500)
+                                self.player_bots.append(self.electric_bot)
+                                self.electric_bot.load_images()
+                                self.all_bots[self.electric_bot.name]["image"] = self.electric_bot.mini_image
+
+                    # handle exit place input
+                    if self.door_charge.charged:
+                        exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+                        # exit the scene
+                        if exit:
+                            self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                            return BlankScene(self.fonts, self.font_cache, self.saved_data)
+
+            # handle electric charge input
+            if self.dialogue_system.current_stage == "free_play":
+                self.door_charge.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+        return self
+
+    def update(self):
+        super().update()
+
+        # update electric charge
+        self.door_charge.update(self.party.rect)
+
+    def draw_child(self, screen):
+        mouse_pos = pygame.mouse.get_pos()
+
+        # draw switches for puzzle
+        for switch in self.switches:
+            if switch["power"]:
+                switch_color = (0, 255, 0)
+            else:
+                switch_color = (255, 0, 0)
+            pygame.draw.circle(screen, switch_color, switch["position"], 5)
+            if not self.experiment_successful:
+                draw_hover_box(screen, self.fonts, self.text_cache, pygame.Rect(switch["position"][0] - 5, switch["position"][1] - 5, 10, 10), "Switch")
+
+        # draw tubes for puzzle
+        for tube in self.tubes:
+            if tube["rect"].collidepoint(mouse_pos) and not self.experiment_successful:
+                tube_color = (0, 255, 255)
+            else:
+                tube_color = (255, 255, 255)
+            if tube["type"] == "line":
+                if tube["orientation"] == 0:
+                    pygame.draw.rect(screen, tube_color, tube["rect"])
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x - 10, tube["rect"].y, tube["rect"].width, tube["rect"].height))
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x + 10, tube["rect"].y, tube["rect"].width, tube["rect"].height))
+                elif tube["orientation"] == 1:
+                    pygame.draw.rect(screen, tube_color, tube["rect"])
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x, tube["rect"].y - 10, tube["rect"].width, tube["rect"].height))
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x, tube["rect"].y + 10, tube["rect"].width, tube["rect"].height))
+            elif tube["type"] == "corner":
+                if tube["orientation"] == 0:
+                    pygame.draw.rect(screen, tube_color, tube["rect"])
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x, tube["rect"].y - 10, tube["rect"].width, tube["rect"].height))
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x + 10, tube["rect"].y, tube["rect"].width, tube["rect"].height))
+                elif tube["orientation"] == 1:
+                    pygame.draw.rect(screen, tube_color, tube["rect"])
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x + 10, tube["rect"].y, tube["rect"].width, tube["rect"].height))
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x, tube["rect"].y + 10, tube["rect"].width, tube["rect"].height))
+                elif tube["orientation"] == 2:
+                    pygame.draw.rect(screen, tube_color, tube["rect"])
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x, tube["rect"].y + 10, tube["rect"].width, tube["rect"].height))
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x - 10, tube["rect"].y, tube["rect"].width, tube["rect"].height))
+                elif tube["orientation"] == 3:
+                    pygame.draw.rect(screen, tube_color, tube["rect"])
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x - 10, tube["rect"].y, tube["rect"].width, tube["rect"].height))
+                    pygame.draw.rect(screen, tube_color, (tube["rect"].x, tube["rect"].y - 10, tube["rect"].width, tube["rect"].height))
+
+        # draw path of electricity for the tubes when successful experiment
+        if self.experiment_successful:
+            pygame.draw.line(screen, (0, 255, 255), (615, 233), (615, 333), 3)
+            pygame.draw.line(screen, (0, 255, 255), (615, 333), (715, 333), 3)
+            pygame.draw.line(screen, (0, 255, 255), (715, 333), (715, 233), 3)
+            pygame.draw.line(screen, (0, 255, 255), (715, 233), (815, 233), 3)
+            pygame.draw.line(screen, (0, 255, 255), (815, 233), (815, 133), 3)
+            pygame.draw.line(screen, (0, 255, 255), (815, 133), (915, 133), 3)
+            pygame.draw.line(screen, (0, 255, 255), (915, 133), (915, 233), 3)
+
+        # draw power button
+        if self.power_on_rect.collidepoint(mouse_pos) and not self.experiment_successful:
+            rect_color = (0, 255, 255)
+        else:
+            rect_color = (255, 255, 255)
+        pygame.draw.rect(screen, rect_color, self.power_on_rect)
+        if not self.experiment_successful:
+            draw_hover_box(screen, self.fonts, self.text_cache, self.power_on_rect, "Power On")
+
+        # draw sciengineer
+        screen.blit(self.sciengineer_image, (1040, 250))
+
+        # draw electric bot
+        if not self.experiment_successful or self.dialogue_system.current_stage == "success":
+            screen.blit(self.e_bot_image, self.e_bot_rect)
+
+        # draw exit door
+        if not self.door_charge.charged:
+            pygame.draw.rect(screen, (100, 100, 100), (0, 386, 20, 124))
+
+        # draw game elements
+        self.door_charge.draw(screen, self.fonts, self.text_cache)
+        if self.door_charge.charged:
+            self.exit_place.draw(screen, self.fonts, self.text_cache)
+        self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
 
 # ------------------------------
 # TEMP SCENE CLASSES
@@ -1591,6 +2166,7 @@ class BlankScene():
                     # handle confirm button click
                     if self.confirm_button_rect.collidepoint(event.pos):
                         self.select_button_sound.play()
+                        self.saved_data["story_mode"]["all_bots"]["Electric Bot"]["unlocked"] = False
                         self.saved_data["story_mode"]["current_scene"]["scene"] = None
                         self.saved_data["story_mode"]["current_scene"]["music_path"] = None
                         self.saved_data["story_mode"]["current_scene"]["player_bots"] = []

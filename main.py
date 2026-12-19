@@ -64,6 +64,10 @@ async def main():
                 "Healer Bot": {
                     "unlocked": True,
                     "image": None
+                },
+                "Electric Bot": {
+                    "unlocked": False,
+                    "image": None
                 }
             },
             "current_scene": {
