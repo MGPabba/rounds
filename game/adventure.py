@@ -136,58 +136,67 @@ class PartyMenu:
 
         # sound effects
         self.click_party_menu_sound = pygame.mixer.Sound("assets/story/adventure/click_party_menu_sound.ogg")
+        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
 
     def handle_input(self, event, fonts, player_bots, all_walls, active_effects, starting_position, party_rect, party_selected, party_moving):
-        # handle party menu selection
-        if self.open:
+        if event.button == 1:
 
-            # handle selection of All Bots
-            if self.all_bots_menu_rect.collidepoint(event.pos):
-                party_selected = "All Bots"
-                party_rect.width = 100
-                party_moving = True
-                self.open = False
-                self.clicked = True
-                self.click_party_menu_sound.play()
+            # handle party menu selection
+            if self.open:
 
-                # check if the bots are stuck in a wall and move them left a bit
-                for wall in all_walls:
-                    if party_rect.clipline(wall):
-                        party_rect.x -= 50
-                        break
-
-                # check if the bots are still stuck in a wall and reset their position
-                for wall in all_walls:
-                    if party_rect.clipline(wall):
-                        party_rect.topleft = starting_position
-
-                        # text animation to let the player know the bots were stuck
-                        text = "Stuck! Resetting position!"
-                        text_width = fonts[30].size(text)[0]
-                        text_height = fonts[30].size(text)[1]
-                        text_x = max(5, min(1195 - text_width, party_rect.centerx - text_width // 2))
-                        text_y = party_rect.centery - text_height // 2
-                        active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
-                        break
-            
-            # handle selection of individual bots
-            for i, bot in enumerate(player_bots):
-                bot_menu_rect = pygame.Rect(470 + i * 140, 200, 120, 150)
-                if bot_menu_rect.collidepoint(event.pos):
-                    party_selected = bot.name
-                    party_rect.width = 50
+                # handle selection of All Bots
+                if self.all_bots_menu_rect.collidepoint(event.pos):
+                    party_selected = "All Bots"
+                    party_rect.width = 100
                     party_moving = True
                     self.open = False
                     self.clicked = True
                     self.click_party_menu_sound.play()
-                    break
 
-        # open party menu when clicked on the bots
-        elif self.openable and party_rect.collidepoint(event.pos):
-            party_moving = False
-            self.open = True
-            self.clicked = True
-            self.click_party_menu_sound.play()
+                    # check if the bots are stuck in a wall and move them left a bit
+                    for wall in all_walls:
+                        if party_rect.clipline(wall):
+                            party_rect.x -= 50
+                            break
+
+                    # check if the bots are still stuck in a wall and reset their position
+                    for wall in all_walls:
+                        if party_rect.clipline(wall):
+                            party_rect.topleft = starting_position
+
+                            # text animation to let the player know the bots were stuck
+                            text = "Stuck! Resetting position!"
+                            text_width = fonts[30].size(text)[0]
+                            text_height = fonts[30].size(text)[1]
+                            text_x = max(5, min(1195 - text_width, party_rect.centerx - text_width // 2))
+                            text_y = party_rect.centery - text_height // 2
+                            active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
+                            break
+                
+                # handle selection of individual bots
+                for i, bot in enumerate(player_bots):
+                    bot_menu_rect = pygame.Rect(470 + i * 140, 200, 120, 150)
+                    if bot_menu_rect.collidepoint(event.pos):
+                        party_selected = bot.name
+                        party_rect.width = 50
+                        party_moving = True
+                        self.open = False
+                        self.clicked = True
+                        self.click_party_menu_sound.play()
+                        break
+
+            # open party menu when clicked on the bots
+            elif self.openable and party_rect.collidepoint(event.pos):
+                party_moving = False
+                self.open = True
+                self.clicked = True
+                self.click_party_menu_sound.play()
+
+        # close party menu with right click
+        elif event.button == 3 and self.open:
+            self.right_click_sound.play()
+            party_moving = True
+            self.open = False
 
         return party_rect, party_selected, party_moving
 
@@ -213,10 +222,18 @@ class PartyMenu:
             screen.blit(menu_text, menu_text_rect)
 
             # draw all bots images
-            bot_image_rect_1 = player_bots[0].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx - 20, self.all_bots_menu_rect.y + 85))
-            bot_image_rect_2 = player_bots[1].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx + 20, self.all_bots_menu_rect.y + 85))
-            screen.blit(player_bots[0].mini_image, bot_image_rect_1)
-            screen.blit(player_bots[1].mini_image, bot_image_rect_2)
+            if len(player_bots) == 3:
+                bot_image_rect_1 = player_bots[0].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx - 30, self.all_bots_menu_rect.y + 85))
+                bot_image_rect_2 = player_bots[1].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx, self.all_bots_menu_rect.y + 85))
+                bot_image_rect_3 = player_bots[2].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx + 30, self.all_bots_menu_rect.y + 85))
+                screen.blit(player_bots[0].mini_image, bot_image_rect_1)
+                screen.blit(player_bots[1].mini_image, bot_image_rect_2)
+                screen.blit(player_bots[2].mini_image, bot_image_rect_3)
+            else:
+                bot_image_rect_1 = player_bots[0].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx - 20, self.all_bots_menu_rect.y + 85))
+                bot_image_rect_2 = player_bots[1].mini_image.get_rect(center=(self.all_bots_menu_rect.centerx + 20, self.all_bots_menu_rect.y + 85))
+                screen.blit(player_bots[0].mini_image, bot_image_rect_1)
+                screen.blit(player_bots[1].mini_image, bot_image_rect_2)
 
             # draw individual bot menu boxes
             for i, bot in enumerate(player_bots):
@@ -563,6 +580,7 @@ class CheckpointRunes:
         self.click_rune_sound = pygame.mixer.Sound("assets/story/adventure/click_rune_sound.ogg")
         self.checkpoint_activated_sound = pygame.mixer.Sound("assets/story/adventure/checkpoint_activated_sound.ogg")
         self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
+        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
 
         # runes corners
         self.corners = [
@@ -593,39 +611,48 @@ class CheckpointRunes:
         ]
 
     def handle_input(self, event, fonts, active_effects, party_rect, party_selected, party_moving, party_menu_openable):
-        # handle input for opening the puzzle window
-        if self.rect.collidepoint(event.pos) and not self.open and not self.activated:
+        if event.button == 1:
 
-            # check if correct bot and close enough
-            valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "Healer Bot", self.rect, "You need a bot that", "can activate runes", self.error_sound)
+            # handle input for opening the puzzle window
+            if self.rect.collidepoint(event.pos) and not self.open and not self.activated:
 
-            # open puzzle window
-            if valid_interaction:
-                self.open = True
-                party_moving = False
-                party_menu_openable = False
-                self.click_rune_sound.play()
+                # check if correct bot and close enough
+                valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "Healer Bot", self.rect, "You need a bot that", "can activate runes", self.error_sound)
 
-        # handle input for interacting with the puzzle window
-        elif self.open and not self.activated:
-            for corner in self.corners:
-                if corner["rect"].collidepoint(event.pos):
-
-                    # rotate the corner orientation
-                    corner["orientation"] = (corner["orientation"] + 1) % 4
+                # open puzzle window
+                if valid_interaction:
+                    self.open = True
+                    party_moving = False
+                    party_menu_openable = False
                     self.click_rune_sound.play()
 
-                    # check if all corners are correctly oriented
-                    for corner in self.corners:
-                        if corner["orientation"] != corner["target"]:
-                            break
-                    else:
-                        self.activated = True
-                        text = "Checkpoint Activated!"
-                        text_width = fonts[30].size(text)[0]
-                        text_x = 580 - text_width // 2
-                        active_effects.append(FloatingText((0, 255, 0), text_x, 365, text))
-                        self.checkpoint_activated_sound.play()
+            # handle input for interacting with the puzzle window
+            elif self.open and not self.activated:
+                for corner in self.corners:
+                    if corner["rect"].collidepoint(event.pos):
+
+                        # rotate the corner orientation
+                        corner["orientation"] = (corner["orientation"] + 1) % 4
+                        self.click_rune_sound.play()
+
+                        # check if all corners are correctly oriented
+                        for corner in self.corners:
+                            if corner["orientation"] != corner["target"]:
+                                break
+                        else:
+                            self.activated = True
+                            text = "Checkpoint Activated!"
+                            text_width = fonts[30].size(text)[0]
+                            text_x = 600 - text_width // 2
+                            active_effects.append(FloatingText((0, 255, 0), text_x, 365, text))
+                            self.checkpoint_activated_sound.play()
+
+        # close the puzzle window with right click
+        elif event.button == 3 and self.open and not self.activated:
+            self.right_click_sound.play()
+            self.open = False
+            party_moving = True
+            party_menu_openable = True
 
         return party_moving, party_menu_openable
 
@@ -747,7 +774,7 @@ class ElectricCharge:
                     self.points.append((base_x + offset_x, base_y + offset_y))
                 self.points.append(end_pos)
 
-            # stop charging is mouse is moved away
+            # stop charging if mouse is moved away
             if not self.rect.collidepoint(mouse_pos):
                 self.charging = False
 

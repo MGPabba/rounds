@@ -91,7 +91,7 @@ class MainMenuScene():
                 "rect": pygame.Rect(520, 640, 160, 40),
                 "color": (100, 100, 200),
                 "hover_color": (150, 150, 200),
-                "text": "Restart Game",
+                "text": "Restart Story",
                 "text_size": 30,
                 "confirm": False
             },
@@ -176,16 +176,13 @@ class MainMenuScene():
                     if self.buttons["cancel_restart"]["rect"].collidepoint(event.pos):
                         self.select_button_sound.play()
                         self.buttons["restart"]["confirm"] = False
-                        self.buttons["restart"]["text"] = "Restart Game"
+                        self.buttons["restart"]["text"] = "Restart Story"
 
                     # confirm restart and reset all saved data
                     elif self.buttons["confirm_restart"]["rect"].collidepoint(event.pos):
                         self.select_button_sound.play()
                         self.buttons["restart"]["confirm"] = False
-                        self.buttons["restart"]["text"] = "Restart Game"
-                        self.saved_data["endless_mode"]["scene"] = None
-                        self.saved_data["endless_mode"]["music_path"] = None
-                        self.saved_data["endless_mode"]["rounds_survived"] = 0
+                        self.buttons["restart"]["text"] = "Restart Story"
                         self.saved_data["story_mode"]["all_bots"]["Electric Bot"]["unlocked"] = False
                         self.saved_data["story_mode"]["current_scene"]["scene"] = None
                         self.saved_data["story_mode"]["current_scene"]["music_path"] = None
@@ -197,10 +194,6 @@ class MainMenuScene():
                         self.saved_data["story_mode"]["checkpoint"]["scene_data"] = {}
                         self.saved_data["story_mode"]["checkpoint"]["player_bots"] = {}
                         self.saved_data["story_mode"]["checkpoint"]["gears"] = 0
-                        self.saved_data["volume"]["music"] = True
-                        self.saved_data["volume"]["sound_effects"] = True
-                        self.buttons["music"]["text"] = "Playing"
-                        self.buttons["sound_effects"]["text"] = "Playing"
                         pygame.mixer.music.set_volume(0.5)
                         pygame.mixer.Sound.muted = False
         

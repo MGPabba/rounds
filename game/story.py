@@ -159,7 +159,11 @@ class StoryBattleScene(BattleScene):
                         # create new player bots and load their images
                         gun_bot = GunBot(250, 150)
                         healer_bot = HealerBot(250, 350)
-                        self.saved_data["story_mode"]["current_scene"]["player_bots"] = [gun_bot, healer_bot]
+                        if len(self.saved_data["story_mode"]["checkpoint"]["player_bots"]) == 3:
+                            electric_bot = ElectricBot(250, 250)
+                            self.saved_data["story_mode"]["current_scene"]["player_bots"] = [gun_bot, healer_bot, electric_bot]
+                        else:
+                            self.saved_data["story_mode"]["current_scene"]["player_bots"] = [gun_bot, healer_bot]
                         for bot in self.saved_data["story_mode"]["current_scene"]["player_bots"]:
                             bot.load_images()
                             self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
@@ -282,6 +286,7 @@ class AdventureScene():
             pygame.mixer.music.load(self.music_path)
             pygame.mixer.music.play(-1)
         self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_button_sound.ogg")
+        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
 
         # basic walls
         self.all_walls = [
@@ -323,35 +328,44 @@ class AdventureScene():
 
     def handle_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
 
-                # handle confirmation popup events
-                if self.battle_state == "Confirm Popup":
-
-                    # return to the main menu with saved scene
-                    if self.system_box.confirm_button_rect.collidepoint(event.pos):
-                        self.select_button_sound.play()
-                        self.battle_state = self.previous_battle_state
-                        self.system_box.popup = None
-                        self.party.moving = True
-                        self.party_menu.openable = True
-                        return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
-
-                    # return back to the game
-                    elif self.system_box.cancel_button_rect.collidepoint(event.pos):
-                        self.select_button_sound.play()
-                        self.battle_state = self.previous_battle_state
-                        self.system_box.popup = None
-                        self.party.moving = True
-                        self.party_menu.openable = True
-                        return self
-
-                # handle system box events
-                if self.party_menu.openable and not self.party_menu.open:
-                    self.battle_state, self.previous_battle_state = self.system_box.handle_event(event, self.battle_state, self.previous_battle_state)
+                    # handle confirmation popup events
                     if self.battle_state == "Confirm Popup":
-                        self.party.moving = False
-                        self.party_menu.openable = False
+
+                        # return to the main menu with saved scene
+                        if self.system_box.confirm_button_rect.collidepoint(event.pos):
+                            self.select_button_sound.play()
+                            self.battle_state = self.previous_battle_state
+                            self.system_box.popup = None
+                            self.party.moving = True
+                            self.party_menu.openable = True
+                            return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
+
+                        # return back to the game
+                        elif self.system_box.cancel_button_rect.collidepoint(event.pos):
+                            self.select_button_sound.play()
+                            self.battle_state = self.previous_battle_state
+                            self.system_box.popup = None
+                            self.party.moving = True
+                            self.party_menu.openable = True
+                            return self
+
+                    # handle system box events
+                    if self.party_menu.openable and not self.party_menu.open:
+                        self.battle_state, self.previous_battle_state = self.system_box.handle_event(event, self.battle_state, self.previous_battle_state)
+                        if self.battle_state == "Confirm Popup":
+                            self.party.moving = False
+                            self.party_menu.openable = False
+
+                # close confirmation popup with right click
+                elif event.button == 3 and self.battle_state == "Confirm Popup":
+                    self.right_click_sound.play()
+                    self.battle_state = self.previous_battle_state
+                    self.system_box.popup = None
+                    self.party.moving = True
+                    self.party_menu.openable = True
 
                 # handle party menu events
                 self.party.rect, self.party.selected, self.party.moving = self.party_menu.handle_input(event,
@@ -598,7 +612,7 @@ class TutorialBattleScene(StoryBattleScene):
             },
             { # 12
                 "lines": [
-                    "I think you got it! Now finish the round by using gun bot's other action"
+                    "I think you got it! Now finish the round by using gun bot's other action."
                 ],
                 "draw_box": pygame.Rect(480, 60, 500, 60),
                 "input_box": pygame.Rect(0, 0, 1200, 730),
@@ -954,7 +968,8 @@ class LabScene(AdventureScene):
                     ("I just realized that the aliens could have done the same thing and broken in.", None),
                     ("I guess I got lucky.", None),
                     ("But not everyone's as fortunate.", None),
-                    ("Good luck!", None)
+                    ("Good luck!", None),
+                    ("Oh and a quick tip: you can right click to close the party menu and other popups.", None)
                 ],
                 "draw_box": pygame.Rect(100, 300, 400, 60),
                 "next_stage": "free_play",
@@ -1128,8 +1143,8 @@ class OutsideLabScene(AdventureScene):
 
                     # text animation to let the player know the bots were stuck
                     text = "Stuck! Resetting position!"
-                    text_width = fonts[30].size(text)[0]
-                    text_height = fonts[30].size(text)[1]
+                    text_width = self.fonts[30].size(text)[0]
+                    text_height = self.fonts[30].size(text)[1]
                     text_x = max(5, min(1195 - text_width, self.party.rect.centerx - text_width // 2))
                     text_y = self.party.rect.centery - text_height // 2
                     self.active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
@@ -1137,40 +1152,18 @@ class OutsideLabScene(AdventureScene):
 
     def handle_child_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
 
-                # handle dialogue system input
-                self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
-                if self.dialogue_system.action == "fight":
-                    self.dialogue_system.action = None
-                    self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
-                    return PatrolBattleScene(self.fonts, self.font_cache, self.saved_data)
+                    # handle dialogue system input
+                    self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
+                    if self.dialogue_system.action == "fight":
+                        self.dialogue_system.action = None
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                        return PatrolBattleScene(self.fonts, self.font_cache, self.saved_data)
 
-                # handle other inputs when in free play stage
-                if self.dialogue_system.current_stage == "free_play":
-
-                    # handle checkpoint runes input
-                    self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
-
-                    # save current game state when checkpoint is activated
-                    if self.checkpoint_runes.activated and not self.checkpoint_runes.save_completed:
-                        self.checkpoint_runes.save_completed = True
-
-                        # save current scene and scene data
-                        self.saved_data["story_mode"]["checkpoint"]["scene"] = OutsideLabScene
-                        self.saved_data["story_mode"]["checkpoint"]["scene_data"] = {
-                            "party_position": self.party.rect.topleft,
-                            "patrol_destroyed": self.patrol_system.patrolling_goons[0]["destroyed"],
-                            "bush_gears_collected": self.bush_gears.collected
-                        }
-
-                        # save player bots data and gears amount
-                        for bot in self.player_bots:
-                            bot.save_data(self.saved_data)
-                        self.saved_data["story_mode"]["checkpoint"]["gears"] = self.gears
-
-                    # handle other inputs when the checkpoint runes are not open
-                    if not self.checkpoint_runes.open:
+                    # handle other inputs when valid
+                    if self.dialogue_system.current_stage == "free_play" and not self.checkpoint_runes.open:
 
                         # handle bush gears input
                         self.gears = self.bush_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
@@ -1182,6 +1175,9 @@ class OutsideLabScene(AdventureScene):
                         if exit:
                             self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                             return LightningCutScene(self.fonts, self.font_cache, self.saved_data)
+
+                # handle checkpoint runes input
+                self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
 
         return self
 
@@ -1196,6 +1192,23 @@ class OutsideLabScene(AdventureScene):
 
         # update checkpoint runes
         self.party.moving, self.party_menu.openable = self.checkpoint_runes.update(self.active_effects, self.party.moving, self.party_menu.openable)
+
+        # save current game state when checkpoint is activated
+        if self.checkpoint_runes.activated and not self.checkpoint_runes.save_completed:
+            self.checkpoint_runes.save_completed = True
+
+            # save current scene and scene data
+            self.saved_data["story_mode"]["checkpoint"]["scene"] = OutsideLabScene
+            self.saved_data["story_mode"]["checkpoint"]["scene_data"] = {
+                "party_position": self.party.rect.topleft,
+                "patrol_destroyed": self.patrol_system.patrolling_goons[0]["destroyed"],
+                "bush_gears_collected": self.bush_gears.collected
+            }
+
+            # save player bots data and gears amount
+            for bot in self.player_bots:
+                bot.save_data(self.saved_data)
+            self.saved_data["story_mode"]["checkpoint"]["gears"] = self.gears
 
     def draw_child(self, screen):
         # draw the patrolling goon and its detection range
@@ -1212,9 +1225,9 @@ class OutsideLabScene(AdventureScene):
             screen.blit(exclamation_text, (self.patrol_system.discovered_goon["rect"].centerx - 10, self.patrol_system.discovered_goon["rect"].centery - 30))
 
         # draw game elements
-        self.checkpoint_runes.draw(screen, self.fonts, self.text_cache)
         self.bush_gears.draw(screen, self.fonts, self.text_cache)
         self.exit_place.draw(screen, self.fonts, self.text_cache)
+        self.checkpoint_runes.draw(screen, self.fonts, self.text_cache)
         self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
 
 # ------------------------------
@@ -1968,7 +1981,7 @@ class LightningLabScene(AdventureScene):
                                 elif tube["type"] == "corner":
                                     tube["orientation"] = (tube["orientation"] + 1) % 4
 
-                        # check is successful experiment
+                        # check if successful experiment
                         if self.power_on_rect.collidepoint(event.pos):
 
                             # create lightning effect
@@ -2130,55 +2143,16 @@ class BlankScene():
         self.select_button_sound = pygame.mixer.Sound("assets/main_menu/select_button_sound.ogg")
 
         # scene buttons
-        self.reset_button_rect = pygame.Rect(450, 410, 300, 50)
-        self.return_button_rect = pygame.Rect(450, 470, 300, 50)
-        self.cancel_button_rect = pygame.Rect(800, 410, 100, 50)
-        self.confirm_button_rect = pygame.Rect(910, 410, 100, 50)
-
-        # scene confirmation state
-        self.confirm = False
+        self.return_button_rect = pygame.Rect(200, 200, 250, 50)
 
     def handle_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
 
-                # handle button clicks when not in confirmation state
-                if not self.confirm:
-
-                    # handle reset button click
-                    if self.reset_button_rect.collidepoint(event.pos):
-                        self.select_button_sound.play()
-                        self.confirm = True
-
-                    # handle return button click
-                    if self.return_button_rect.collidepoint(event.pos):
-                        self.select_button_sound.play()
-                        return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
-
-                # handle confirmation box button clicks
-                else:
-
-                    # handle cancel button click
-                    if self.cancel_button_rect.collidepoint(event.pos):
-                        self.select_button_sound.play()
-                        self.confirm = False
-
-                    # handle confirm button click
-                    if self.confirm_button_rect.collidepoint(event.pos):
-                        self.select_button_sound.play()
-                        self.saved_data["story_mode"]["all_bots"]["Electric Bot"]["unlocked"] = False
-                        self.saved_data["story_mode"]["current_scene"]["scene"] = None
-                        self.saved_data["story_mode"]["current_scene"]["music_path"] = None
-                        self.saved_data["story_mode"]["current_scene"]["player_bots"] = []
-                        self.saved_data["story_mode"]["current_scene"]["gears"] = 0
-                        self.saved_data["story_mode"]["previous_scene"]["scene"] = None
-                        self.saved_data["story_mode"]["previous_scene"]["music_path"] = None
-                        self.saved_data["story_mode"]["checkpoint"]["scene"] = None
-                        self.saved_data["story_mode"]["checkpoint"]["scene_data"] = {}
-                        self.saved_data["story_mode"]["checkpoint"]["player_bots"] = {}
-                        self.saved_data["story_mode"]["checkpoint"]["gears"] = 0
-                        return IntroCutScene(self.fonts, self.font_cache, self.saved_data)
-
+            # return to main menu
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.return_button_rect.collidepoint(event.pos):
+                self.select_button_sound.play()
+                return MainMenuScene(self.fonts, self.font_cache, self.saved_data)
+            
         return self
 
     def update(self):
@@ -2186,44 +2160,15 @@ class BlankScene():
 
     def draw(self, screen):
         screen.fill((0, 0, 0))
-        mouse_pos = pygame.mouse.get_pos()
 
         # draw more text
-        more_text = render_text(self.fonts, self.text_cache, 30, "More To Be Added", (255, 255, 255))
+        more_text = render_text(self.fonts, self.text_cache, 28, "More Coming Soon...", (255, 255, 255))
         more_text_rect = more_text.get_rect(center=(250, 150))
         screen.blit(more_text, more_text_rect)
 
-        # draw small box background
-        small_box = pygame.Rect(430, 300, 340, 240)
-        pygame.draw.rect(screen, (25, 25, 50), small_box, 0, 10)
-        pygame.draw.rect(screen, (200, 200, 255), small_box, 3, 10)
-
-        # draw small box text
-        small_box_text_1 = render_text(self.fonts, self.text_cache, 30, "In the meantime...", (255, 255, 255))
-        small_box_text_rect_1 = small_box_text_1.get_rect(center=(small_box.centerx, small_box.top + 30))
-        screen.blit(small_box_text_1, small_box_text_rect_1)
-        small_box_text_2 = render_text(self.fonts, self.text_cache, 30, "Want to play again?", (255, 255, 255))
-        small_box_text_rect_2 = small_box_text_2.get_rect(center=(small_box.centerx, small_box.top + 60))
-        screen.blit(small_box_text_2, small_box_text_rect_2)
-        small_box_text_3 = render_text(self.fonts, self.text_cache, 30, "Try other game modes?", (255, 255, 255))
-        small_box_text_rect_3 = small_box_text_3.get_rect(center=(small_box.centerx, small_box.top + 90))
-        screen.blit(small_box_text_3, small_box_text_rect_3)
-
-        # draw reset button
-        if self.reset_button_rect.collidepoint(mouse_pos) and not self.confirm:
-            button_color = (150, 150, 255)
-        else:
-            button_color = (100, 100, 255)
-        pygame.draw.rect(screen, button_color, self.reset_button_rect, 0, 10)
-        pygame.draw.rect(screen, (200, 200, 255), self.reset_button_rect, 3, 10)
-
-        # draw reset button text
-        reset_text = render_text(self.fonts, self.text_cache, 30, "Reset Story Mode", (255, 255, 255))
-        reset_text_rect = reset_text.get_rect(center=self.reset_button_rect.center)
-        screen.blit(reset_text, reset_text_rect)
-
         # draw return button
-        if self.return_button_rect.collidepoint(mouse_pos) and not self.confirm:
+        mouse_pos = pygame.mouse.get_pos()
+        if self.return_button_rect.collidepoint(mouse_pos):
             button_color = (150, 150, 255)
         else:
             button_color = (100, 100, 255)
@@ -2231,48 +2176,9 @@ class BlankScene():
         pygame.draw.rect(screen, (200, 200, 255), self.return_button_rect, 3, 10)
 
         # draw return button text
-        return_text = render_text(self.fonts, self.text_cache, 30, "Return to Main Menu", (255, 255, 255))
+        return_text = render_text(self.fonts, self.text_cache, 28, "Return to Main Menu", (255, 255, 255))
         return_text_rect = return_text.get_rect(center=self.return_button_rect.center)
         screen.blit(return_text, return_text_rect)
-
-        # draw confirmation box if in confirmation state
-        if self.confirm:
-
-            # draw confirmation box background
-            confirm_box = pygame.Rect(790, 370, 230, 100)
-            pygame.draw.rect(screen, (100, 50, 50), confirm_box, 0, 10)
-            pygame.draw.rect(screen, (255, 200, 200), confirm_box, 3, 10)
-
-            # draw confirmation box text
-            confirm_text_1 = render_text(self.fonts, self.text_cache, 30, "Confirm Reset", (255, 255, 255))
-            confirm_text_rect_1 = confirm_text_1.get_rect(center=(confirm_box.centerx, confirm_box.top + 23))
-            screen.blit(confirm_text_1, confirm_text_rect_1)
-
-            # draw cancel button
-            if self.cancel_button_rect.collidepoint(mouse_pos):
-                button_color = (150, 150, 200)
-            else:
-                button_color = (100, 100, 200)
-            pygame.draw.rect(screen, button_color, self.cancel_button_rect, 0, 10)
-            pygame.draw.rect(screen, (255, 200, 200), self.cancel_button_rect, 3, 10)
-
-            # draw cancel button text
-            cancel_text = render_text(self.fonts, self.text_cache, 30, "Cancel", (255, 255, 255))
-            cancel_text_rect = cancel_text.get_rect(center=self.cancel_button_rect.center)
-            screen.blit(cancel_text, cancel_text_rect)
-
-            # draw confirm button
-            if self.confirm_button_rect.collidepoint(mouse_pos):
-                button_color = (150, 150, 200)
-            else:
-                button_color = (100, 100, 200)
-            pygame.draw.rect(screen, button_color, self.confirm_button_rect, 0, 10)
-            pygame.draw.rect(screen, (255, 200, 200), self.confirm_button_rect, 3, 10)
-
-            # draw confirm button text
-            confirm_text = render_text(self.fonts, self.text_cache, 30, "Confirm", (255, 255, 255))
-            confirm_text_rect = confirm_text.get_rect(center=self.confirm_button_rect.center)
-            screen.blit(confirm_text, confirm_text_rect)
 
 class TestBattleScene(StoryBattleScene):
     def __init__(self, fonts, font_cache, saved_data):
