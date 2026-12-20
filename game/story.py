@@ -8,7 +8,7 @@ import random
 from .adventure import draw_hover_box, Party, PartyMenu, DialogueSystem, PatrolSystem, ExitPlace, GearsObject, MetalObject, CheckpointRunes, ElectricCharge
 from .bots import GunBot, HealerBot, ElectricBot
 from .effects import FloatingText, LightningProjectile
-from .goons import DummyGoon, PatrollingGoon, SleepyPatrollingGoon
+from .goons import DummyGoon, PatrollingGoon, SleepyPatrollingGoon, TankyGoon, BounceGoon, SpitefulGoon, HealingGoon
 from .helper import wrap_text, dynamic_text, render_text
 from .battle import SystemBox, Execution
 from .scenes import MainMenuScene, BattleScene
@@ -160,7 +160,7 @@ class StoryBattleScene(BattleScene):
                         gun_bot = GunBot(250, 150)
                         healer_bot = HealerBot(250, 350)
                         if len(self.saved_data["story_mode"]["checkpoint"]["player_bots"]) == 3:
-                            electric_bot = ElectricBot(250, 250)
+                            electric_bot = ElectricBot(250, 500)
                             self.saved_data["story_mode"]["current_scene"]["player_bots"] = [gun_bot, healer_bot, electric_bot]
                         else:
                             self.saved_data["story_mode"]["current_scene"]["player_bots"] = [gun_bot, healer_bot]
@@ -316,12 +316,10 @@ class AdventureScene():
 
         # load stuff for debugging
         #self.gun_bot = GunBot(250, 150)
-        #self.healer_bot = HealerBot(250, 350)
-        #self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
+        #self.healer_bot = HealerBot(250, 325)
+        #self.electric_bot = ElectricBot(250, 500)
+        #self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot, self.electric_bot]
         #self.player_bots = self.saved_data["story_mode"]["current_scene"]["player_bots"]
-        #if self.all_bots["Electric Bot"]["unlocked"]:
-        #    self.electric_bot = ElectricBot(250, 250)
-        #    self.player_bots.append(self.electric_bot)
         #for bot in self.player_bots:
         #    bot.load_images()
         #    self.saved_data["story_mode"]["all_bots"][bot.name]["image"] = bot.mini_image
@@ -1653,7 +1651,8 @@ class LightningLabScene(AdventureScene):
 
         # create game elements
         self.party = Party((1060, 650))
-        self.door_charge = ElectricCharge(pygame.Rect(20, 355, 100, 30))
+        self.door_charge = ElectricCharge(pygame.Rect(20, 355, 100, 30), pygame.Rect(0, 386, 20, 124),
+            pygame.image.load("assets/story/lightning_lab/door.png").convert_alpha())
         self.exit_place = ExitPlace("Upstairs", pygame.Rect(0, 386, 20, 124))
 
         # puzzle elements rectangles
@@ -2024,7 +2023,7 @@ class LightningLabScene(AdventureScene):
                         # exit the scene
                         if exit:
                             self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
-                            return BlankScene(self.fonts, self.font_cache, self.saved_data)
+                            return LightningBuildingFloor2Scene(self.fonts, self.font_cache, self.saved_data)
 
             # handle electric charge input
             if self.dialogue_system.current_stage == "free_play":
@@ -2110,15 +2109,267 @@ class LightningLabScene(AdventureScene):
         if not self.experiment_successful or self.dialogue_system.current_stage == "success":
             screen.blit(self.e_bot_image, self.e_bot_rect)
 
-        # draw exit door
-        if not self.door_charge.charged:
-            pygame.draw.rect(screen, (100, 100, 100), (0, 386, 20, 124))
-
         # draw game elements
         self.door_charge.draw(screen, self.fonts, self.text_cache)
         if self.door_charge.charged:
             self.exit_place.draw(screen, self.fonts, self.text_cache)
         self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
+
+class LightningBuildingFloor2Scene(AdventureScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # scene sound effects
+        self.entered_sound = pygame.mixer.Sound("assets/story/adventure/discovered_sound.ogg")
+
+        # scene images
+        self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/lightning_building_floor_2/background.png").convert_alpha(), 2)
+        self.t_goon_image = pygame.transform.scale_by(pygame.image.load("assets/goons/tanky_goon/tanky_goon_idle.png").convert_alpha(), 0.5)
+        self.b_goon_image = pygame.transform.scale_by(pygame.image.load("assets/goons/bounce_goon/bounce_goon_idle.png").convert_alpha(), 0.5)
+        self.s_goon_image = pygame.transform.scale_by(pygame.image.load("assets/goons/spiteful_goon/spiteful_goon_idle.png").convert_alpha(), 0.5)
+        self.h_goon_image = pygame.transform.scale_by(pygame.image.load("assets/goons/healing_goon/healing_goon_idle.png").convert_alpha(), 0.5)
+
+        # scene additional walls
+        self.all_walls.extend([
+            # (x1, y1, x2, y2)
+            
+            # room walls
+            (0, 20, 1200, 20),      # top wall
+            (1180, 0, 1180, 730),   # right wall
+            (0, 710, 1200, 710),    # bottom wall
+            (20, 0, 20, 730),       # left wall
+
+            # checkpoint runes area
+            (715, 515, 805, 515),   # top side
+            (805, 515, 805, 600),   # right side
+            (805, 600, 715, 600),   # bottom side
+            (715, 600, 715, 515),   # left side
+
+            # door charge 1 area
+            (230, 571, 330, 571),   # top side
+            (330, 571, 330, 601),   # right side
+            (330, 601, 230, 601),   # bottom side
+            (230, 601, 230, 571),   # left side
+
+            # door charge 2 area
+            (432, 543, 532, 543),   # top side
+            (532, 543, 532, 573),   # right side
+            (532, 573, 432, 573),   # bottom side
+            (432, 573, 432, 543),   # left side
+
+            # door charge 3 area
+            (862, 123, 962, 123),   # top side
+            (962, 123, 962, 153),   # right side
+            (962, 153, 862, 153),   # bottom side
+            (862, 153, 862, 123)    # left side
+        ])
+
+        # create dialogue system for the scene
+        self.dialogue_system = DialogueSystem({
+            "first_line": {
+                "lines": [
+                    ("Oh no...", "Electric Bot"),
+                    ("The lightning broke the windows!", "Electric Bot"),
+                    ("That means the magic on the windows is weak?", "Healer Bot"),
+                    ("I would assume so.", "Electric Bot"),
+                    ("That means the aliens will soon find a way in.", "Electric Bot")
+                ],
+                "draw_box": pygame.Rect(515, 50, 250, 60),
+                "next_stage": "free_play"
+            },
+            "entered": {
+                "lines": [
+                    ("They found the way.", "Gun Bot")
+                ],
+                "draw_box": pygame.Rect(620, 120, 200, 60),
+                "input_text": "Fight",
+                "next_stage": "free_play",
+                "action": "fight"
+            }
+        })
+
+        # create game elements
+        self.party = Party((1060, 450))
+        self.checkpoint_runes = CheckpointRunes(pygame.Rect(715, 515, 90, 85))
+        self.door_charge_1 = ElectricCharge(pygame.Rect(230, 571, 100, 30), None, None)
+        self.door_charge_2 = ElectricCharge(pygame.Rect(432, 543, 100, 30), pygame.Rect(0, 65, 20, 123),
+            pygame.image.load("assets/story/lightning_building_floor_2/door.png").convert_alpha())
+        self.door_charge_3 = ElectricCharge(pygame.Rect(862, 123, 100, 30), None, None)
+        self.exit_place = ExitPlace("Upstairs", pygame.Rect(0, 65, 20, 123))
+
+        # goon state
+        self.goons_entered = False
+        self.goons_defeated = False
+
+        # restore saved data if player respawned
+        if self.saved_data["story_mode"]["checkpoint"]["scene"] == LightningBuildingFloor2Scene:
+            self.party.rect.topleft = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["party_position"]
+            self.door_charge_1.current_charge = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_1_current_charge"]
+            self.door_charge_1.charged = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_1_charged"]
+            self.door_charge_2.current_charge = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_2_current_charge"]
+            self.door_charge_2.charged = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_2_charged"]
+            self.door_charge_3.current_charge = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_3_current_charge"]
+            self.door_charge_3.charged = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_3_charged"]
+            self.goons_entered = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["goons_entered"]
+            self.goons_defeated = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["goons_defeated"]
+            self.party.moving = True
+            self.party_menu.openable = True
+            self.dialogue_system.current_stage = "free_play"
+            self.checkpoint_runes.activated = True
+            self.checkpoint_runes.save_completed = True
+
+            # check if the bots are stuck in a wall and move them left a bit
+            for wall in self.all_walls:
+                if self.party.rect.clipline(wall):
+                    self.party.rect.x -= 50
+                    break
+
+            # check if the bots are still stuck in a wall and reset their position
+            for wall in self.all_walls:
+                if self.party.rect.clipline(wall):
+                    self.party.rect.topleft = self.party.starting_position
+
+                    # text animation to let the player know the bots were stuck
+                    text = "Stuck! Resetting position!"
+                    text_width = self.fonts[30].size(text)[0]
+                    text_height = self.fonts[30].size(text)[1]
+                    text_x = max(5, min(1195 - text_width, self.party.rect.centerx - text_width // 2))
+                    text_y = self.party.rect.centery - text_height // 2
+                    self.active_effects.append(FloatingText((255, 150, 150), text_x, text_y, text))
+                    break
+
+    def handle_child_input(self, events):
+        for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
+
+                    # handle dialogue system input
+                    self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
+                    if self.dialogue_system.action == "fight":
+                        self.dialogue_system.action = None
+                        return LightningBuildingFloor2BattleScene(self.fonts, self.font_cache, self.saved_data)
+
+                    # handle exit place input
+                    if self.dialogue_system.current_stage == "free_play" and not self.checkpoint_runes.open and self.door_charge_2.charged:
+                        exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+                        # exit the scene
+                        if exit:
+                            return BlankScene(self.fonts, self.font_cache, self.saved_data)
+
+                # handle checkpoint runes input
+                if self.dialogue_system.current_stage == "free_play":
+                    self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
+
+            # handle electric charge input
+            if self.dialogue_system.current_stage == "free_play" and not self.checkpoint_runes.open:
+                self.door_charge_1.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+                self.door_charge_2.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+                self.door_charge_3.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+        return self
+
+    def update(self):
+        super().update()
+
+        # check if time for goons to enter
+        if self.party.rect.centerx < 600 and not self.goons_entered:
+            self.goons_entered = True
+            self.dialogue_system.current_stage = "entered"
+            self.party.moving = False
+            self.party_menu.openable = False
+            self.entered_sound.play()
+
+        # update checkpoint runes
+        self.party.moving, self.party_menu.openable = self.checkpoint_runes.update(self.active_effects, self.party.moving, self.party_menu.openable)
+
+        # save current game state when checkpoint is activated
+        if self.checkpoint_runes.activated and not self.checkpoint_runes.save_completed:
+            self.checkpoint_runes.save_completed = True
+
+            # save current scene and scene data
+            self.saved_data["story_mode"]["checkpoint"]["scene"] = LightningBuildingFloor2Scene
+            self.saved_data["story_mode"]["checkpoint"]["scene_data"] = {
+                "party_position": self.party.rect.topleft,
+                "door_charge_1_current_charge": self.door_charge_1.current_charge,
+                "door_charge_1_charged": self.door_charge_1.charged,
+                "door_charge_2_current_charge": self.door_charge_2.current_charge,
+                "door_charge_2_charged": self.door_charge_2.charged,
+                "door_charge_3_current_charge": self.door_charge_3.current_charge,
+                "door_charge_3_charged": self.door_charge_3.charged,
+                "goons_entered": self.goons_entered,
+                "goons_defeated": self.goons_defeated
+            }
+
+            # save player bots data and gears amount
+            for bot in self.player_bots:
+                bot.save_data(self.saved_data)
+            self.saved_data["story_mode"]["checkpoint"]["gears"] = self.gears
+
+        # update electric charges
+        self.door_charge_1.update(self.party.rect)
+        self.door_charge_2.update(self.party.rect)
+        self.door_charge_3.update(self.party.rect)
+
+        # allow only one charge at a time
+        if self.door_charge_1.charging:
+            self.door_charge_2.current_charge = 0
+            self.door_charge_3.current_charge = 0
+            self.door_charge_2.charged = False
+            self.door_charge_3.charged = False
+        if self.door_charge_2.charging:
+            self.door_charge_1.current_charge = 0
+            self.door_charge_3.current_charge = 0
+            self.door_charge_1.charged = False
+            self.door_charge_3.charged = False
+        if self.door_charge_3.charging:
+            self.door_charge_1.current_charge = 0
+            self.door_charge_2.current_charge = 0
+            self.door_charge_1.charged = False
+            self.door_charge_2.charged = False
+
+    def draw_child(self, screen):
+        # draw goons if they have entered and not defeated
+        if self.goons_entered and not self.goons_defeated:
+            screen.blit(self.t_goon_image, (450, 100))
+            screen.blit(self.b_goon_image, (420, 60))
+            screen.blit(self.s_goon_image, (500, 80))
+            screen.blit(self.h_goon_image, (490, 30))
+
+        # draw game elements
+        self.door_charge_1.draw(screen, self.fonts, self.text_cache)
+        self.door_charge_2.draw(screen, self.fonts, self.text_cache)
+        self.door_charge_3.draw(screen, self.fonts, self.text_cache)
+        if self.door_charge_2.charged:
+            self.exit_place.draw(screen, self.fonts, self.text_cache)
+        self.checkpoint_runes.draw(screen, self.fonts, self.text_cache)
+        self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
+
+class LightningBuildingFloor2BattleScene(StoryBattleScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # saved game data
+        self.previous_scene = self.saved_data["story_mode"]["previous_scene"]["scene"]
+
+        # create enemy goons
+        self.tanky_goon = TankyGoon(700, 100, None, False)
+        self.bounce_goon = BounceGoon(700, 300, None, False)
+        self.spiteful_goon = SpitefulGoon(900, 400, None, False)
+        self.healing_goon = HealingGoon(900, 200, None, False)
+        self.enemy_goons = [self.tanky_goon, self.bounce_goon, self.spiteful_goon, self.healing_goon]
+
+        # load goon images
+        for goon in self.enemy_goons:
+            goon.load_images()
+
+    def update(self):
+        super().update()
+
+        # update the previous scene's data when the battle is over
+        if self.battle_over:
+            self.previous_scene.gears = self.gears
+            self.previous_scene.goons_defeated = True
 
 # ------------------------------
 # TEMP SCENE CLASSES

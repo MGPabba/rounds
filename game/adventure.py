@@ -341,7 +341,11 @@ class DialogueSystem:
             pygame.draw.rect(screen, (255, 255, 255), input_box, 3)
 
             # draw next button text
-            next_text = dynamic_text(font_cache, text_cache, "Next", 90, 50, (255, 255, 255))
+            if "input_text" in self.dialogue[self.current_stage]:
+                text = self.dialogue[self.current_stage]["input_text"]
+            else:
+                text = "Next"
+            next_text = dynamic_text(font_cache, text_cache, text, 90, 50, (255, 255, 255))
             next_text_rect = next_text.get_rect(center=input_box.center)
             screen.blit(next_text, next_text_rect)
 
@@ -715,9 +719,11 @@ class CheckpointRunes:
             draw_hover_box(screen, fonts, text_cache, self.rect, "Checkpoint Runes")
 
 class ElectricCharge:
-    def __init__(self, rect):
+    def __init__(self, rect, powering_rect, powering_image):
         # electric charge info
         self.rect = rect
+        self.powering_rect = powering_rect
+        self.powering_image = powering_image
         self.points = []
 
         # electric charge state
@@ -786,6 +792,10 @@ class ElectricCharge:
                 self.points = []
 
     def draw(self, screen, fonts, text_cache):
+        # draw object needing power image
+        if self.powering_image and not self.charged:
+            screen.blit(self.powering_image, self.powering_rect)
+
         # draw electric charge bar
         pygame.draw.rect(screen, (0, 255, 255), (self.rect.x, self.rect.y, (self.rect.width) * (self.current_charge / self.max_charge), self.rect.height))
         pygame.draw.rect(screen, (0, 255, 255), self.rect, 3)
