@@ -5,10 +5,19 @@ import pygame
 import random
 
 # import game modules
-from .adventure import draw_hover_box, Party, PartyMenu, DialogueSystem, PatrolSystem, ExitPlace, GearsObject, MetalObject, CheckpointRunes, ElectricCharge
+from .adventure import (draw_hover_box,
+    Party, PartyMenu, DialogueSystem, PatrolSystem, SurpriseSystem,
+    ExitPlace, GearsObject, ToggleObject, ReadObject, PasswordObject,
+    MetalObject, CheckpointRunes, ElectricCharge
+)
 from .bots import GunBot, HealerBot, ElectricBot
 from .effects import FloatingText, LightningProjectile
-from .goons import DummyGoon, PatrollingGoon, SleepyPatrollingGoon, TankyGoon, BounceGoon, SpitefulGoon, HealingGoon
+from .goons import (
+    DummyGoon, PatrollingGoon, SleepyPatrollingGoon,
+    TankyGoon, BounceGoon, SpitefulGoon, HealingGoon,
+    PowerfulGoon, PercentageGoon, BlockGoon, HealtonGoon,
+    FireGoon, IceGoon, MissGoon, HybridGoon
+)
 from .helper import wrap_text, dynamic_text, render_text
 from .battle import SystemBox, Execution
 from .scenes import MainMenuScene, BattleScene
@@ -264,6 +273,29 @@ class PatrolBattleScene(StoryBattleScene):
             for goon in self.previous_scene.patrol_system.patrolling_goons:
                 if not goon["destroyed"] and goon["discovered"]:
                     goon["discovered"] = False
+
+class SurpriseBattleScene(StoryBattleScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # saved game data
+        self.previous_scene = self.saved_data["story_mode"]["previous_scene"]["scene"]
+
+        # create enemy goons
+        self.enemy_goons = []
+        for goon in self.previous_scene.surprise_system.active_batch["goon_types"]:
+            self.enemy_goons.append(goon["goon"])
+
+    def update(self):
+        super().update()
+
+        # update the previous scene's data when the battle is over
+        if self.battle_over:
+            self.previous_scene.gears = self.gears
+            self.previous_scene.party.moving = True
+            self.previous_scene.party_menu.openable = True
+            self.previous_scene.surprise_system.active_batch["defeated"] = True
+            self.previous_scene.surprise_system.active_batch = None
 
 class AdventureScene():
     def __init__(self, fonts, font_cache, saved_data):
@@ -1642,7 +1674,8 @@ class LightningLabScene(AdventureScene):
                     ("But the power is fried from the successful experiment.", None),
                     ("The door is shut down.", None),
                     ("It needs power to open.", None),
-                    ("My dear electric bot, you must learn to channel your power and charge it.", None)
+                    ("My dear electric bot, you must learn to channel your power and charge it.", None),
+                    ("Hold down to charge.", None)
                 ],
                 "draw_box": pygame.Rect(30, 400, 350, 60),
                 "next_stage": "free_play"
@@ -2119,15 +2152,8 @@ class LightningBuildingFloor2Scene(AdventureScene):
     def __init__(self, fonts, font_cache, saved_data):
         super().__init__(fonts, font_cache, saved_data)
 
-        # scene sound effects
-        self.entered_sound = pygame.mixer.Sound("assets/story/adventure/discovered_sound.ogg")
-
         # scene images
         self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/lightning_building_floor_2/background.png").convert_alpha(), 2)
-        self.t_goon_image = pygame.transform.scale_by(pygame.image.load("assets/goons/tanky_goon/tanky_goon_idle.png").convert_alpha(), 0.5)
-        self.b_goon_image = pygame.transform.scale_by(pygame.image.load("assets/goons/bounce_goon/bounce_goon_idle.png").convert_alpha(), 0.5)
-        self.s_goon_image = pygame.transform.scale_by(pygame.image.load("assets/goons/spiteful_goon/spiteful_goon_idle.png").convert_alpha(), 0.5)
-        self.h_goon_image = pygame.transform.scale_by(pygame.image.load("assets/goons/healing_goon/healing_goon_idle.png").convert_alpha(), 0.5)
 
         # scene additional walls
         self.all_walls.extend([
@@ -2188,18 +2214,40 @@ class LightningBuildingFloor2Scene(AdventureScene):
             }
         })
 
+        # create surprise system for the scene
+        self.surprise_system = SurpriseSystem({
+            "batch_1": {
+                "trigger_rect": pygame.Rect(0, 0, 600, 730),
+                "fight_rect": pygame.Rect(650, 130, 50, 30),
+                "goon_types": [
+                    {
+                        "goon": TankyGoon(700, 100, None, False),
+                        "mini_image_pos": (450, 100)
+                    },
+                    {
+                        "goon": BounceGoon(700, 300, None, False),
+                        "mini_image_pos": (420, 60)
+                    },
+                    {
+                        "goon": SpitefulGoon(900, 400, None, False),
+                        "mini_image_pos": (500, 80)
+                    },
+                    {
+                        "goon": HealingGoon(900, 200, None, False),
+                        "mini_image_pos": (490, 30)
+                    }
+                ]
+            }
+        })
+
         # create game elements
         self.party = Party((1060, 450))
         self.checkpoint_runes = CheckpointRunes(pygame.Rect(715, 515, 90, 85))
         self.door_charge_1 = ElectricCharge(pygame.Rect(230, 571, 100, 30), None, None)
         self.door_charge_2 = ElectricCharge(pygame.Rect(432, 543, 100, 30), pygame.Rect(0, 65, 20, 123),
             pygame.image.load("assets/story/lightning_building_floor_2/door.png").convert_alpha())
-        self.door_charge_3 = ElectricCharge(pygame.Rect(862, 123, 100, 30), None, None)
+        self.door_charge_3 = ElectricCharge(pygame.Rect(863, 123, 100, 30), None, None)
         self.exit_place = ExitPlace("Upstairs", pygame.Rect(0, 65, 20, 123))
-
-        # goon state
-        self.goons_entered = False
-        self.goons_defeated = False
 
         # restore saved data if player respawned
         if self.saved_data["story_mode"]["checkpoint"]["scene"] == LightningBuildingFloor2Scene:
@@ -2210,8 +2258,8 @@ class LightningBuildingFloor2Scene(AdventureScene):
             self.door_charge_2.charged = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_2_charged"]
             self.door_charge_3.current_charge = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_3_current_charge"]
             self.door_charge_3.charged = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["door_charge_3_charged"]
-            self.goons_entered = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["goons_entered"]
-            self.goons_defeated = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["goons_defeated"]
+            self.surprise_system.surprise_goons["batch_1"]["entered"] = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["goons_entered"]
+            self.surprise_system.surprise_goons["batch_1"]["defeated"] = self.saved_data["story_mode"]["checkpoint"]["scene_data"]["goons_defeated"]
             self.party.moving = True
             self.party_menu.openable = True
             self.dialogue_system.current_stage = "free_play"
@@ -2247,7 +2295,7 @@ class LightningBuildingFloor2Scene(AdventureScene):
                     self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
                     if self.dialogue_system.action == "fight":
                         self.dialogue_system.action = None
-                        return LightningBuildingFloor2BattleScene(self.fonts, self.font_cache, self.saved_data)
+                        return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
 
                     # handle exit place input
                     if self.dialogue_system.current_stage == "free_play" and not self.checkpoint_runes.open and self.door_charge_2.charged:
@@ -2255,7 +2303,7 @@ class LightningBuildingFloor2Scene(AdventureScene):
 
                         # exit the scene
                         if exit:
-                            return BlankScene(self.fonts, self.font_cache, self.saved_data)
+                            return LightningBuildingFloor3Scene(self.fonts, self.font_cache, self.saved_data)
 
                 # handle checkpoint runes input
                 if self.dialogue_system.current_stage == "free_play":
@@ -2273,12 +2321,9 @@ class LightningBuildingFloor2Scene(AdventureScene):
         super().update()
 
         # check if time for goons to enter
-        if self.party.rect.centerx < 600 and not self.goons_entered:
-            self.goons_entered = True
+        self.party.moving, self.party_menu.openable = self.surprise_system.update(self.party.rect, self.party.moving, self.party_menu.openable)
+        if self.surprise_system.active_batch:
             self.dialogue_system.current_stage = "entered"
-            self.party.moving = False
-            self.party_menu.openable = False
-            self.entered_sound.play()
 
         # update checkpoint runes
         self.party.moving, self.party_menu.openable = self.checkpoint_runes.update(self.active_effects, self.party.moving, self.party_menu.openable)
@@ -2297,8 +2342,8 @@ class LightningBuildingFloor2Scene(AdventureScene):
                 "door_charge_2_charged": self.door_charge_2.charged,
                 "door_charge_3_current_charge": self.door_charge_3.current_charge,
                 "door_charge_3_charged": self.door_charge_3.charged,
-                "goons_entered": self.goons_entered,
-                "goons_defeated": self.goons_defeated
+                "goons_entered": self.surprise_system.surprise_goons["batch_1"]["entered"],
+                "goons_defeated": self.surprise_system.surprise_goons["batch_1"]["defeated"]
             }
 
             # save player bots data and gears amount
@@ -2329,14 +2374,8 @@ class LightningBuildingFloor2Scene(AdventureScene):
             self.door_charge_2.charged = False
 
     def draw_child(self, screen):
-        # draw goons if they have entered and not defeated
-        if self.goons_entered and not self.goons_defeated:
-            screen.blit(self.t_goon_image, (450, 100))
-            screen.blit(self.b_goon_image, (420, 60))
-            screen.blit(self.s_goon_image, (500, 80))
-            screen.blit(self.h_goon_image, (490, 30))
-
         # draw game elements
+        self.surprise_system.draw(screen, self.fonts, self.text_cache)
         self.door_charge_1.draw(screen, self.fonts, self.text_cache)
         self.door_charge_2.draw(screen, self.fonts, self.text_cache)
         self.door_charge_3.draw(screen, self.fonts, self.text_cache)
@@ -2345,31 +2384,204 @@ class LightningBuildingFloor2Scene(AdventureScene):
         self.checkpoint_runes.draw(screen, self.fonts, self.text_cache)
         self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
 
-class LightningBuildingFloor2BattleScene(StoryBattleScene):
+class LightningBuildingFloor3Scene(AdventureScene):
     def __init__(self, fonts, font_cache, saved_data):
         super().__init__(fonts, font_cache, saved_data)
 
-        # saved game data
-        self.previous_scene = self.saved_data["story_mode"]["previous_scene"]["scene"]
+        # scene sound effects
+        self.closet_sound = pygame.mixer.Sound("assets/story/lightning_building_floor_3/closet_sound.ogg")
 
-        # create enemy goons
-        self.tanky_goon = TankyGoon(700, 100, None, False)
-        self.bounce_goon = BounceGoon(700, 300, None, False)
-        self.spiteful_goon = SpitefulGoon(900, 400, None, False)
-        self.healing_goon = HealingGoon(900, 200, None, False)
-        self.enemy_goons = [self.tanky_goon, self.bounce_goon, self.spiteful_goon, self.healing_goon]
+        # scene images
+        self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/lightning_building_floor_3/background.png").convert_alpha(), 2)
 
-        # load goon images
-        for goon in self.enemy_goons:
-            goon.load_images()
+        # scene additional walls
+        self.all_walls.extend([
+
+            # room walls
+            (0, 20, 1200, 20),      # top wall
+            (1180, 0, 1180, 730),   # right wall
+            (0, 710, 1200, 710),    # bottom wall
+            (20, 0, 20, 730),       # left wall
+
+            # middle wall
+            (390, 340, 1200, 340),  # top side
+            (390, 340, 390, 360),   # left side
+            (390, 360, 1200, 360),  # bottom side
+
+            # closet sides
+            (400, 340, 400, 240),   # left side
+            (400, 240, 570, 240),   # top side
+            (570, 240, 570, 340),   # right side
+
+            # computer sides
+            (575, 700, 575, 650),   # left side
+            (575, 650, 675, 650),   # top side
+            (675, 650, 675, 700),   # right side
+
+            # note 1 sides
+            (1080, 320, 1080, 300), # left side
+            (1080, 300, 1100, 300), # top side
+            (1100, 300, 1100, 320), # right side
+
+            # note 2 sides
+            (100, 690, 100, 670),   # left side
+            (100, 670, 120, 670),   # top side
+            (120, 670, 120, 690)    # right side 
+        ])
+
+        # create surprise system for the scene
+        self.surprise_system = SurpriseSystem({
+            "batch_1": {
+                "trigger_rect": pygame.Rect(0, 0, 400, 730),
+                "fight_rect": pygame.Rect(160, 170, 50, 30),
+                "goon_types": [
+                    {
+                        "goon": PowerfulGoon(700, 150, None, False),
+                        "mini_image_pos": (140, 200)
+                    },
+                    {
+                        "goon": PercentageGoon(700, 350, None, False),
+                        "mini_image_pos": (110, 250)
+                    },
+                    {
+                        "goon": BlockGoon(900, 400, None, False),
+                        "mini_image_pos": (60, 260)
+                    },
+                    {
+                        "goon": HealtonGoon(900, 200, None, False),
+                        "mini_image_pos": (80, 210)
+                    }
+                ]
+            },
+            "batch_2": {
+                "trigger_rect": pygame.Rect(750, 350, 450, 380),
+                "fight_rect": pygame.Rect(820, 570, 50, 30),
+                "goon_types": [
+                    {
+                        "goon": FireGoon(700, 200, None, False),
+                        "mini_image_pos": (830, 600)
+                    },
+                    {
+                        "goon": IceGoon(700, 350, None, False),
+                        "mini_image_pos": (890, 600)
+                    },
+                    {
+                        "goon": HybridGoon(900, 150),
+                        "mini_image_pos": (860, 650)
+                    },
+                    {
+                        "goon": MissGoon(900, 300),
+                        "mini_image_pos": (920, 640)
+                    }
+                ]
+            }
+        })
+        self.surprise_system.surprise_goons["batch_1"]["goon_types"][3]["goon"].max_heal = 3
+
+        # create game elements and allow the player to move upon entering the scene
+        self.party = Party((1050, 100))
+        self.party.moving = True
+        self.party_menu.openable = True
+
+        # create closet elements
+        self.closet_1 = ToggleObject("Closet", pygame.Rect(400, 240, 50, 100), self.closet_sound,
+            pygame.image.load("assets/story/lightning_building_floor_3/closet.png").convert_alpha(),
+            pygame.image.load("assets/story/lightning_building_floor_3/closet_empty.png").convert_alpha())
+        self.closet_2 = ToggleObject("Closet", pygame.Rect(460, 240, 50, 100), self.closet_sound,
+            pygame.image.load("assets/story/lightning_building_floor_3/closet.png").convert_alpha(),
+            pygame.image.load("assets/story/lightning_building_floor_3/closet_empty.png").convert_alpha())
+        self.closet_3 = ToggleObject("Closet", pygame.Rect(520, 240, 50, 100), self.closet_sound,
+            pygame.image.load("assets/story/lightning_building_floor_3/closet.png").convert_alpha(),
+            pygame.image.load("assets/story/lightning_building_floor_3/closet_empty.png").convert_alpha())
+        self.closet_gears = GearsObject("Collect Gears", pygame.Rect(460, 240, 50, 100), 5,
+            pygame.image.load("assets/story/lightning_building_floor_3/closet_gears.png").convert_alpha(), None)
+
+        # create door elements
+        self.note_1 = ReadObject("Note", pygame.Rect(1080, 300, 20, 20), "6 7",
+            pygame.image.load("assets/story/lightning_building_floor_3/note.png").convert_alpha())
+        self.note_2 = ReadObject("Note", pygame.Rect(100,670, 20, 20), "7 1",
+            pygame.image.load("assets/story/lightning_building_floor_3/note.png").convert_alpha())
+        self.computer = ReadObject("Computer", pygame.Rect(575, 650, 100, 50),
+            ["To: Tom",
+             "From: Jack",
+             "Since your stupid mind can't remember the code to the door, I've hid it in the room for you."],
+            pygame.image.load("assets/story/lightning_building_floor_3/computer.png").convert_alpha())
+        self.door_password = PasswordObject(pygame.Rect(1180, 475, 20, 123), "671",
+            pygame.image.load("assets/story/lightning_building_floor_3/door.png").convert_alpha())
+        self.exit_place = ExitPlace("Upstairs", pygame.Rect(1180, 478, 20, 126))
+
+    def handle_child_input(self, events):
+        for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
+
+                    # handle surprise battle input
+                    fight = self.surprise_system.handle_input(event)
+                    if fight:
+                        return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
+                    
+                    if not self.surprise_system.active_batch and not self.note_1.open and not self.note_2.open and not self.computer.open and not self.door_password.open:
+
+                        # handle closet input
+                        self.closet_1.handle_input(event, self.fonts, self.active_effects, self.party.rect)
+                        self.closet_3.handle_input(event, self.fonts, self.active_effects, self.party.rect)
+                        if not self.closet_2.open or self.closet_gears.collected:
+                            self.closet_2.handle_input(event, self.fonts, self.active_effects, self.party.rect)
+                        if self.closet_2.clicked:
+                            self.closet_2.clicked = False
+                            return self
+                        if self.closet_2.open:
+                            self.gears = self.closet_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
+
+                        # handle exit place input
+                        if self.door_password.unlocked:
+                            exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+                            # exit the scene
+                            if exit:
+                                return BlankScene(self.fonts, self.font_cache, self.saved_data)
+
+                # handle door password input
+                if not self.surprise_system.active_batch and not self.note_1.open and not self.note_2.open and not self.computer.open:
+                    self.party.moving, self.party_menu.openable = self.door_password.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
+
+                # handle readable objects input
+                if not self.surprise_system.active_batch and not self.door_password.open:
+                    if not self.note_2.open and not self.computer.open:
+                        self.party.moving, self.party_menu.openable = self.note_1.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
+                    if not self.note_1.open and not self.computer.open:
+                        self.party.moving, self.party_menu.openable = self.note_2.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
+                    if not self.note_1.open and not self.note_2.open:
+                        self.party.moving, self.party_menu.openable = self.computer.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
+                
+        return self
 
     def update(self):
         super().update()
 
-        # update the previous scene's data when the battle is over
-        if self.battle_over:
-            self.previous_scene.gears = self.gears
-            self.previous_scene.goons_defeated = True
+        # update surprise goons
+        self.party.moving, self.party_menu.openable = self.surprise_system.update(self.party.rect, self.party.moving, self.party_menu.openable)
+
+    def draw_child(self, screen):
+        # draw surprise goons elements
+        self.surprise_system.draw(screen, self.fonts, self.text_cache)
+
+        # draw closet elements
+        self.closet_3.draw(screen, self.fonts, self.text_cache)
+        self.closet_2.draw(screen, self.fonts, self.text_cache)
+        self.closet_1.draw(screen, self.fonts, self.text_cache)
+        if self.closet_2.open:
+            self.closet_gears.draw(screen, self.fonts, self.text_cache)
+
+        # draw door elements
+        self.note_1.draw(screen, self.fonts, self.text_cache)
+        self.note_2.draw(screen, self.fonts, self.text_cache)
+        self.computer.draw(screen, self.fonts, self.text_cache)
+        self.door_password.draw(screen, self.fonts, self.text_cache)
+        if self.door_password.open:
+            draw_hover_box(screen, self.fonts, self.text_cache, pygame.Rect(450, 250, 300, 210), "Scroll up and down to enter the code")
+        if self.door_password.unlocked:
+            self.exit_place.draw(screen, self.fonts, self.text_cache)
 
 # ------------------------------
 # TEMP SCENE CLASSES

@@ -25,7 +25,7 @@ def check_interaction(event, fonts, active_effects, party_rect, party_selected, 
         return False
 
     # check if the correct bot is selected
-    elif party_selected != party_needed:
+    elif party_needed and party_selected != party_needed:
         text_width1 = fonts[30].size(text1)[0]
         text_width2 = fonts[30].size(text2)[0]
         text_x1 = max(5, min(1195 - text_width1, event.pos[0] - text_width1 // 2))
@@ -447,6 +447,67 @@ class PatrolSystem:
             fight_text_rect = fight_text.get_rect(center=fight_box.center)
             screen.blit(fight_text, fight_text_rect)
 
+class SurpriseSystem:
+    def __init__(self, surprise_goons):
+        # surprise goons info
+        self.surprise_goons = surprise_goons
+
+        # initialize surprise goons state
+        self.active_batch = None
+        for batch in self.surprise_goons.values():
+
+            # set initial state
+            batch["entered"] = False
+            batch["defeated"] = False
+
+            # load the goon images
+            for goon in batch["goon_types"]:
+                goon["goon"].load_images()
+
+        # sound effects
+        self.discovered_sound = pygame.mixer.Sound("assets/story/adventure/discovered_sound.ogg")
+
+    def handle_input(self, event):
+        # get ready to fight surprise goons
+        if self.active_batch and self.active_batch["entered"] and not self.active_batch["defeated"] and self.active_batch["fight_rect"].collidepoint(event.pos):
+            return True
+
+        return False
+
+    def update(self, party_rect, party_moving, party_menu_openable):
+        # check if the bots are within the goons trigger area
+        for batch in self.surprise_goons.values():
+            if not batch["entered"] and batch["trigger_rect"].colliderect(party_rect):
+                self.active_batch = batch
+                batch["entered"] = True
+                party_moving = False
+                party_menu_openable = False
+                self.discovered_sound.play()
+
+        return party_moving, party_menu_openable
+
+    def draw(self, screen, fonts, text_cache):
+        # draw goons if they have entered and not defeated
+        if self.active_batch and self.active_batch["entered"] and not self.active_batch["defeated"]:
+            mouse_pos = pygame.mouse.get_pos()
+
+            # draw goon mini images
+            for goon in self.active_batch["goon_types"]:
+                screen.blit(goon["goon"].mini_image, goon["mini_image_pos"])
+
+            # draw fight button
+            if self.active_batch["fight_rect"].collidepoint(mouse_pos):
+                button_color = (150, 150, 255)
+            else:
+                button_color = (100, 100, 255)
+            pygame.draw.rect(screen, button_color, self.active_batch["fight_rect"])
+            pygame.draw.rect(screen, (255, 255, 255), self.active_batch["fight_rect"], 1)
+
+            # draw fight button text
+            fight_text = render_text(fonts, text_cache, 22, "Fight", (255, 255, 255))
+            fight_text_rect = fight_text.get_rect(center=self.active_batch["fight_rect"].center)
+            screen.blit(fight_text, fight_text_rect)
+
 # ------------------------------
 # WORLD OBJECTS CLASSES
 # ------------------------------
@@ -496,22 +557,17 @@ class GearsObject:
         if self.rect.collidepoint(event.pos) and not self.collected:
         
             # check if the bots are close enough
-            distance = math.hypot(party_rect.centerx - self.rect.centerx, party_rect.centery - self.rect.centery)
-            if distance > 150:
-                text = "Too Far"
-                self.error_sound.play()
+            valid_interaction = check_interaction(event, fonts, active_effects, party_rect, None, None, self.rect, None, None, self.error_sound)
 
             # take the gears
-            else:
-                text = f"+{self.amount} Gears"
+            if valid_interaction:
+                self.collect_gears_sound.play()
                 gears += self.amount
                 self.collected = True
-                self.collect_gears_sound.play()
-
-            # text animation
-            text_width = fonts[30].size(text)[0]
-            text_x = max(5, min(1195 - text_width, event.pos[0] - text_width // 2))
-            active_effects.append(FloatingText((150, 150, 150), text_x, event.pos[1], text))
+                text = f"+{self.amount} Gears"
+                text_width = fonts[30].size(text)[0]
+                text_x = max(5, min(1195 - text_width, event.pos[0] - text_width // 2))
+                active_effects.append(FloatingText((150, 150, 150), text_x, event.pos[1], text))
 
         return gears
 
@@ -525,6 +581,254 @@ class GearsObject:
         # draw gears object hover box
         if not self.collected:
             draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
+
+class ToggleObject:
+    def __init__(self, name, rect, sound, closed_image, opened_image):
+        # toggle object info
+        self.name = name
+        self.rect = rect
+        self.sound = sound
+        self.closed_image = closed_image
+        self.opened_image = opened_image
+
+        # toggle object state
+        self.open = False
+        self.clicked = False
+
+        # sound effects
+        self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
+
+    def handle_input(self, event, fonts, active_effects, party_rect):
+        if self.rect.collidepoint(event.pos):
+
+            # check if the bots are close enough
+            valid_interaction = check_interaction(event, fonts, active_effects, party_rect, None, None, self.rect, None, None, self.error_sound)
+
+            # toggle the object
+            if valid_interaction:
+                self.open = not self.open
+                self.clicked = True
+                self.sound.play()
+
+    def draw(self, screen, fonts, text_cache):
+        # draw toggle object
+        if self.opened_image and self.open:
+            screen.blit(self.opened_image, self.rect)
+        elif self.closed_image:
+            screen.blit(self.closed_image, self.rect)
+        draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
+
+class ReadObject:
+    def __init__(self, name, rect, text, image):
+        # read object info
+        self.name = name
+        self.rect = rect
+        self.text = text
+        self.image = image
+
+        # read object state
+        self.open = False
+
+        # sound effects
+        self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
+        self.click_note_sound = pygame.mixer.Sound("assets/story/adventure/click_note_sound.ogg")
+        self.click_computer_sound = pygame.mixer.Sound("assets/story/adventure/click_computer_sound.ogg")
+        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
+
+    def handle_input(self, event, fonts, active_effects, party_rect, party_moving, party_menu_openable):
+        if event.button == 1 and self.rect.collidepoint(event.pos) and not self.open:
+
+            # check if the bots are close enough
+            valid_interaction = check_interaction(event, fonts, active_effects, party_rect, None, None, self.rect, None, None, self.error_sound)
+
+            # open the read object
+            if valid_interaction:
+                self.open = True
+                party_moving = False
+                party_menu_openable = False
+                if self.name == "Note":
+                    self.click_note_sound.play()
+                elif self.name == "Computer":
+                    self.click_computer_sound.play()
+
+        # close the read object with right click
+        elif event.button == 3 and self.open:
+            self.open = False
+            party_moving = True
+            party_menu_openable = True
+            self.right_click_sound.play()
+
+        return party_moving, party_menu_openable
+
+    def draw(self, screen, fonts, text_cache):
+        # draw read object
+        screen.blit(self.image, self.rect)
+        draw_hover_box(screen, fonts, text_cache, self.rect, f"Read {self.name}")
+
+        # draw read object content
+        if self.open:
+
+            # draw the note
+            if self.name == "Note":
+
+                # draw the note background
+                note_box = pygame.Rect(500, 250, 200, 200)
+                pygame.draw.rect(screen, (255, 255, 100), note_box)
+                pygame.draw.rect(screen, (0, 0, 0), note_box, 2)
+
+                # draw the note text
+                note_text = render_text(fonts, text_cache, 30, self.text, (0, 0, 0))
+                note_text_rect = note_text.get_rect(center=note_box.center)
+                screen.blit(note_text, note_text_rect)
+
+            # draw the computer
+            elif self.name == "Computer":
+
+                # draw the computer background
+                computer_box = pygame.Rect(350, 200, 500, 300)
+                pygame.draw.rect(screen, (100, 255, 255), computer_box)
+                pygame.draw.rect(screen, (255, 255, 255), computer_box, 10)
+                pygame.draw.rect(screen, (255, 255, 255), (computer_box.centerx - 10, computer_box.bottom, 20, 50))
+                pygame.draw.rect(screen, (255, 255, 255), (computer_box.centerx - 100, computer_box.bottom + 50, 200, 10))
+
+                # draw the computer text
+                y_offset = 15
+                for text in self.text:
+                    computer_lines = wrap_text(text, fonts, computer_box.width - 30)
+                    for line in computer_lines:
+                        computer_text = render_text(fonts, text_cache, 24, line, (0, 0, 0))
+                        screen.blit(computer_text, (computer_box.x + 15, computer_box.y + y_offset))
+                        y_offset += 20
+                    y_offset += 10
+
+class PasswordObject:
+    def __init__(self, rect, password, image):
+        # password object info
+        self.rect = rect
+        self.password = password
+        self.image = image
+
+        # password object state
+        self.open = False
+        self.unlocked = False
+
+        # password rectangles
+        self.numbers = [
+            {
+                "rect": pygame.Rect(480, 280, 60, 70),
+                "value": 0
+            },
+            {
+                "rect": pygame.Rect(570, 280, 60, 70),
+                "value": 0
+            },
+            {
+                "rect": pygame.Rect(660, 280, 60, 70),
+                "value": 0
+            }
+        ]
+        self.enter_rect = pygame.Rect(550, 380, 100, 50)
+
+        # sound effects
+        self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
+        self.password_sound = pygame.mixer.Sound("assets/story/adventure/password_sound.ogg")
+        self.password_success_sound = pygame.mixer.Sound("assets/story/adventure/password_success_sound.ogg")
+        self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
+
+    def handle_input(self, event, fonts, active_effects, party_rect, party_moving, party_menu_openable):
+        if event.button == 1:
+
+            # handle password object input
+            if self.rect.collidepoint(event.pos) and not self.open and not self.unlocked:
+
+                # check if the bots are close enough
+                valid_interaction = check_interaction(event, fonts, active_effects, party_rect, None, None, self.rect, None, None, self.error_sound)
+
+                # open the password object
+                if valid_interaction:
+                    self.open = True
+                    party_moving = False
+                    party_menu_openable = False
+                    self.password_sound.play()
+
+            # check if the entered password is correct
+            if self.open and self.enter_rect.collidepoint(event.pos):
+                for i, num in enumerate(self.numbers):
+                    if num["value"] != int(self.password[i]):
+                        self.error_sound.play()
+                        break
+                else:
+                    self.unlocked = True
+                    self.open = False
+                    party_moving = True
+                    party_menu_openable = True
+                    self.password_success_sound.play()
+
+        # handle input when open
+        if self.open:
+
+            # close the password object with right click
+            if event.button == 3:
+                self.open = False
+                party_moving = True
+                party_menu_openable = True
+                self.right_click_sound.play()
+
+            # switch the numbers with mouse wheel
+            for num in self.numbers:
+                if num["rect"].collidepoint(event.pos):
+                    if event.button == 4:
+                        num["value"] = (num["value"] + 1) % 10
+                        self.password_sound.play()
+                    elif event.button == 5:
+                        num["value"] = (num["value"] - 1) % 10
+                        self.password_sound.play()
+
+        return party_moving, party_menu_openable
+
+    def draw(self, screen, fonts, text_cache):
+        # draw password object when locked
+        if not self.unlocked:
+            screen.blit(self.image, self.rect)
+            draw_hover_box(screen, fonts, text_cache, self.rect, "Enter Password")
+
+        # draw password input box when open
+        if self.open:
+            mouse_pos = pygame.mouse.get_pos()
+
+            # draw the password box
+            password_box = pygame.Rect(450, 250, 300, 210)
+            pygame.draw.rect(screen, (0, 0, 0), password_box, 0, 10)
+            pygame.draw.rect(screen, (200, 200, 200), password_box, 3, 10)
+
+            # draw enter button
+            if self.enter_rect.collidepoint(mouse_pos):
+                button_color = (100, 255, 100)
+            else:
+                button_color = (0, 255, 0)
+            pygame.draw.rect(screen, button_color, self.enter_rect, 0, 10)
+            pygame.draw.rect(screen, (200, 200, 200), self.enter_rect, 3, 10)
+
+            # draw enter button text
+            enter_text = render_text(fonts, text_cache, 30, "Enter", (255, 255, 255))
+            enter_text_rect = enter_text.get_rect(center=self.enter_rect.center)
+            screen.blit(enter_text, enter_text_rect)
+
+            # draw the password number rectangles
+            for num in self.numbers:
+
+                # draw the number buttons
+                if num["rect"].collidepoint(mouse_pos):
+                    button_color = (150, 150, 150)
+                else:
+                    button_color = (100, 100, 100)
+                pygame.draw.rect(screen, button_color, num["rect"], 0, 10)
+                pygame.draw.rect(screen, (200, 200, 200), num["rect"], 3, 10)
+
+                # draw the number text
+                number_text = render_text(fonts, text_cache, 50, str(num["value"]), (255, 255, 255))
+                number_text_rect = number_text.get_rect(center=num["rect"].center)
+                screen.blit(number_text, number_text_rect)
 
 # ------------------------------
 # BOTS ABILITIES CLASSES
@@ -566,8 +870,6 @@ class MetalObject:
         # draw metal object if not destroyed
         if not self.destroyed:
             screen.blit(self.images[self.current_image], self.rect)
-
-            # draw metal object hover box
             draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
 
 class CheckpointRunes:

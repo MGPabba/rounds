@@ -42,6 +42,7 @@ async def main():
         30: pygame.font.SysFont(None, 30),
         35: pygame.font.SysFont(None, 35),
         40: pygame.font.SysFont(None, 40),
+        50: pygame.font.SysFont(None, 50),
         120: pygame.font.SysFont(None, 120)
     }
     font_cache = {}

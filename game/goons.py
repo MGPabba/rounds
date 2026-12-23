@@ -39,6 +39,7 @@ class Goon(Character):
     idle_image = None
     hurt_image = None
     dead_image = None
+    mini_image = None
 
     def __init__(self, x, y):
         super().__init__(x, y)
@@ -54,6 +55,7 @@ class Goon(Character):
         cls.idle_image = pygame.image.load(cls.idle_image_path).convert_alpha()
         cls.hurt_image = pygame.image.load(cls.hurt_image_path).convert_alpha()
         cls.dead_image = pygame.image.load(cls.dead_image_path).convert_alpha()
+        cls.mini_image = pygame.transform.scale_by(pygame.image.load(cls.idle_image_path).convert_alpha(), 0.5)
 
     def update_idle_animation(self):
         # move goon up and down when alive and not hurt
@@ -821,11 +823,12 @@ class HealtonGoon(EndlessGoon):
         self.real_health = 5
         self.visual_health = 5
         self.gears_reward = random.randint(1, 10)
-        self.heal_amount = 3
+        self.min_heal = 1
+        self.max_heal = 5
 
     def perform_attack(self, active_effects, target):
         # perform action on target character
-        chosen_heal = random.randint(self.heal_amount - 2, self.heal_amount + 2)
+        chosen_heal = random.randint(self.min_heal, self.max_heal)
         target.real_health += chosen_heal
         active_effects.append(GlitchyHealProjectile((255, 0, 0), self, target, self.projectile_offset, chosen_heal))
         self.attack_sound.play()
@@ -834,8 +837,8 @@ class HealtonGoon(EndlessGoon):
         super().lore_text(fonts, lore)
 
         # add action stats to lore text
-        lore.append((f"Min Heal: {self.heal_amount - 2}", "normal"))
-        lore.append((f"Max Heal: {self.heal_amount + 2}", "normal"))
+        lore.append((f"Min Heal: {self.min_heal}", "normal"))
+        lore.append((f"Max Heal: {self.max_heal}", "normal"))
 
 # ------------------------------
 # STORY GOON CLASSES
@@ -888,8 +891,6 @@ class PatrollingGoon(Goon):
     idle_image_path = "assets/goons/patrolling_goon/patrolling_goon_idle.png"
     hurt_image_path = "assets/goons/patrolling_goon/patrolling_goon_hurt.png"
     dead_image_path = "assets/goons/patrolling_goon/patrolling_goon_dead.png"
-    mini_image_path = "assets/goons/patrolling_goon/patrolling_goon_idle.png"
-    mini_image = None
 
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/patrolling_goon/patrolling_goon_sound.ogg")
@@ -902,14 +903,6 @@ class PatrollingGoon(Goon):
         self.visual_health = 5
         self.gears_reward = random.randint(1, 3)
         self.damage = 1
-
-    @classmethod
-    def load_images(cls):
-        super().load_images()
-
-        # load goon mini image
-        cls.mini_image = pygame.image.load(cls.mini_image_path).convert_alpha()
-        cls.mini_image = pygame.transform.scale_by(cls.mini_image, 0.5)
 
     def perform_attack(self, active_effects, target):
         # perform action on target character
@@ -924,7 +917,7 @@ class PatrollingGoon(Goon):
         lore.append((f"Damage: {self.damage}", "normal"))
 
 class SleepyPatrollingGoon(Goon):
-    # patrolling goon info
+    # sleepy patrolling goon info
     name = "Sleepy Patrolling Goon"
     description = "A patrolling robot thats supposed to be patrolling the streets. It deals a lot of damage to a bot it finds."
     target = "Bot"
@@ -934,8 +927,6 @@ class SleepyPatrollingGoon(Goon):
     idle_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_idle.png"
     hurt_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_hurt.png"
     dead_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_dead.png"
-    mini_image_path = "assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_idle.png"
-    mini_image = None
 
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_sound.ogg")
@@ -943,19 +934,11 @@ class SleepyPatrollingGoon(Goon):
     def __init__(self, x, y):
         super().__init__(x, y)
 
-        # patrolling goon specific info
+        # sleepy patrolling goon specific info
         self.real_health = 5
         self.visual_health = 5
         self.gears_reward = random.randint(5, 10)
         self.damage = 20
-
-    @classmethod
-    def load_images(cls):
-        super().load_images()
-
-        # load goon mini image
-        cls.mini_image = pygame.image.load(cls.mini_image_path).convert_alpha()
-        cls.mini_image = pygame.transform.scale_by(cls.mini_image, 0.5)
 
     def perform_attack(self, active_effects, target):
         # perform action on target character
@@ -968,3 +951,85 @@ class SleepyPatrollingGoon(Goon):
 
         # add action stats to lore text
         lore.append((f"Damage: {self.damage}", "normal"))
+
+class MissGoon(Goon):
+    # miss goon info
+    name = "Miss Goon"
+    description = "A goon that tries. It sometimes misses its attack on a bot."
+    target = "Bot"
+    projectile_offset = (-20, -29)
+
+    # images
+    idle_image_path = "assets/goons/miss_goon/miss_goon_idle.png"
+    hurt_image_path = "assets/goons/miss_goon/miss_goon_hurt.png"
+    dead_image_path = "assets/goons/miss_goon/miss_goon_dead.png"
+
+    # sound effects
+    miss_sound = pygame.mixer.Sound("assets/goons/miss_goon/miss_goon_miss_sound.ogg")
+    attack_sound = pygame.mixer.Sound("assets/goons/miss_goon/miss_goon_attack_sound.ogg")
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+
+        # miss goon specific info
+        self.real_health = 5
+        self.visual_health = 5
+        self.gears_reward = random.randint(1, 10)
+        self.damage = 2
+
+    def perform_attack(self, active_effects, target):
+        # perform action on target character
+        if random.random() < 0.5:
+            active_effects.append(FloatingText((255, 0, 0), self.rect.centerx, self.rect.top + 10, "Missed!"))
+            self.miss_sound.play()
+        else:
+            damage, reduction = self.damage_calculations(target, self.damage)
+            active_effects.append(LinearProjectile((255, 0, 0), self, target, self.projectile_offset, damage, reduction, "Damage"))
+            self.attack_sound.play()
+
+    def lore_text(self, fonts, lore):
+        super().lore_text(fonts, lore)
+
+        # add action stats to lore text
+        lore.append((f"Damage: {self.damage}", "normal"))
+
+class HybridGoon(Goon):
+    # hybrid goon info
+    name = "Hybrid Goon"
+    description = "A goon that deals damage to a bot and heals itself."
+    target = "Bot"
+    projectile_offset = (-44, -30)
+
+    # images
+    idle_image_path = "assets/goons/hybrid_goon/hybrid_goon_idle.png"
+    hurt_image_path = "assets/goons/hybrid_goon/hybrid_goon_hurt.png"
+    dead_image_path = "assets/goons/hybrid_goon/hybrid_goon_dead.png"
+
+    # sound effects
+    attack_sound = pygame.mixer.Sound("assets/goons/hybrid_goon/hybrid_goon_sound.ogg")
+
+    def __init__(self, x, y):
+        super().__init__(x, y)
+
+        # hybrid goon specific info
+        self.real_health = 5
+        self.visual_health = 5
+        self.gears_reward = random.randint(1, 10)
+        self.damage = 1
+        self.heal = 1
+
+    def perform_attack(self, active_effects, target):
+        # perform action on target character and heal itself
+        if self.real_health > 0:
+            self.real_health += self.heal
+            self.take_heal(active_effects, self.heal)
+        damage, reduction = self.damage_calculations(target, self.damage)
+        active_effects.append(LinearProjectile((255, 0, 0), self, target, self.projectile_offset, damage, reduction, "Damage"))
+        self.attack_sound.play()
+
+    def lore_text(self, fonts, lore):
+        super().lore_text(fonts, lore)
+
+        # add action stats to lore text
+        lore.append((f"Damage: {self.damage}", "normal"))
+        lore.append((f"Self Heal: {self.heal}", "normal"))
