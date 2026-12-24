@@ -24,7 +24,7 @@ from .effects import (
 )
 
 # ------------------------------
-# BOT CLASSES
+# BOT CLASS
 # ------------------------------
 
 class Bot(Character):
@@ -178,7 +178,7 @@ class Bot(Character):
                 pygame.draw.rect(screen, (0, 0, 255), self.rect, 3)
 
 # ------------------------------
-# STORY BOT CLASSES
+# STORY BOTS
 # ------------------------------
 
 class StoryBot(Bot):
@@ -615,7 +615,7 @@ class ElectricBot(StoryBot):
             lore.append((f"Chains: {action['chain_amount']}", "normal"))
 
 # ------------------------------
-# ENDLESS BOT CLASSES
+# ENDLESS BOTS
 # ------------------------------
 
 class RicoBot(Bot):

@@ -1134,7 +1134,7 @@ class EnemyZone:
             new_goon = goon_type(
                 slot["x"] + x_offset,
                 slot["y"] + y_offset,
-                slot_id, quantumization)
+                quantumization, slot_id)
             enemy_goons.append(new_goon)
 
             # increase goon health based on the round

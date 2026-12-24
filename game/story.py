@@ -23,7 +23,7 @@ from .battle import SystemBox, Execution
 from .scenes import MainMenuScene, BattleScene
 
 # ------------------------------
-# BASE SCENE CLASSES
+# BASE SCENES
 # ------------------------------
 
 class CutScene():
@@ -322,7 +322,6 @@ class AdventureScene():
 
         # basic walls
         self.all_walls = [
-            # (x1, y1, x2, y2)
 
             # screen boundaries
             (0, 0, 1200, 0),        # top boundary
@@ -449,7 +448,7 @@ class AdventureScene():
                 effect.draw(screen)
 
 # ------------------------------
-# CHAPTER 1 CLASSES
+# CHAPTER 1 SCENES
 # ------------------------------
 
 class IntroCutScene(CutScene):
@@ -510,7 +509,7 @@ class TutorialBattleScene(StoryBattleScene):
         self.healer_bot = HealerBot(250, 325)
 
         # create enemy goons
-        self.dummy_goon = DummyGoon(700, 250)
+        self.dummy_goon = DummyGoon(700, 250, False, None)
 
         # initial list of characters
         self.saved_data["story_mode"]["current_scene"]["player_bots"] = [self.gun_bot, self.healer_bot]
@@ -925,7 +924,6 @@ class LabScene(AdventureScene):
 
         # scene additional walls
         self.all_walls.extend([
-            # (x1, y1, x2, y2)
 
             # room walls
             (0, 45, 1200, 45),      # top wall
@@ -1023,7 +1021,7 @@ class LabScene(AdventureScene):
         
     def handle_child_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.type == pygame.MOUSEBUTTONDOWN:
 
                 # handle dialogue system input
                 self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
@@ -1082,7 +1080,6 @@ class OutsideLabScene(AdventureScene):
 
         # scene additional walls
         self.all_walls.extend([
-            # (x1, y1, x2, y2)
 
             # building walls
             (0, 190, 880, 190),     # top buildings bottom wall
@@ -1135,7 +1132,7 @@ class OutsideLabScene(AdventureScene):
 
         # create patrol system for the scene
         self.patrol_system = PatrolSystem([{
-            "goon": PatrollingGoon(700, 250),
+            "goon": PatrollingGoon(700, 250, False, None),
             "rect": pygame.Rect(700, 300, 50, 50),
             "starting": (50, 300),
             "ending": (1150, 300),
@@ -1183,17 +1180,22 @@ class OutsideLabScene(AdventureScene):
     def handle_child_input(self, events):
         for event in events:
             if event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:
 
-                    # handle dialogue system input
-                    self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
-                    if self.dialogue_system.action == "fight":
-                        self.dialogue_system.action = None
-                        self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
-                        return PatrolBattleScene(self.fonts, self.font_cache, self.saved_data)
+                # handle dialogue system input
+                self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
+                if self.dialogue_system.action == "fight":
+                    self.dialogue_system.action = None
+                    self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                    return PatrolBattleScene(self.fonts, self.font_cache, self.saved_data)
 
-                    # handle other inputs when valid
-                    if self.dialogue_system.current_stage == "free_play" and not self.checkpoint_runes.open:
+                # handle other inputs when in free play stage
+                if self.dialogue_system.current_stage == "free_play":
+
+                    # handle checkpoint runes input
+                    self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
+
+                    # handle input when checkpoint puzzle is not open
+                    if not self.checkpoint_runes.open:
 
                         # handle bush gears input
                         self.gears = self.bush_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
@@ -1205,9 +1207,6 @@ class OutsideLabScene(AdventureScene):
                         if exit:
                             self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                             return LightningCutScene(self.fonts, self.font_cache, self.saved_data)
-
-                # handle checkpoint runes input
-                self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
 
         return self
 
@@ -1261,7 +1260,7 @@ class OutsideLabScene(AdventureScene):
         self.dialogue_system.draw(screen, self.fonts, self.font_cache, self.text_cache, self.all_bots)
 
 # ------------------------------
-# CHAPTER 2 CLASSES
+# CHAPTER 2 SCENES
 # ------------------------------
 
 class LightningCutScene(CutScene):
@@ -1305,7 +1304,6 @@ class OutsideLightningBuildingScene(AdventureScene):
 
         # scene additional walls
         self.all_walls.extend([
-            # (x1, y1, x2, y2)
 
             # bottom garbage sides
             (0, 460, 225, 510),     # top side
@@ -1358,7 +1356,7 @@ class OutsideLightningBuildingScene(AdventureScene):
         # create patrol system for the scene
         self.patrol_system = PatrolSystem([
             { # left row
-                "goon": PatrollingGoon(700, 250),
+                "goon": PatrollingGoon(700, 250, False, None),
                 "rect": pygame.Rect(450, 25, 50, 50),
                 "starting": (475, 50),
                 "ending": (370, 425),
@@ -1366,7 +1364,7 @@ class OutsideLightningBuildingScene(AdventureScene):
                 "range": 100
             },
             { # left row
-                "goon": PatrollingGoon(700, 250),
+                "goon": PatrollingGoon(700, 250, False, None),
                 "rect": pygame.Rect(450, 25, 50, 50),
                 "starting": (475, 50),
                 "ending": (370, 425),
@@ -1374,7 +1372,7 @@ class OutsideLightningBuildingScene(AdventureScene):
                 "range": 100
             },
             {# middle row
-                "goon": PatrollingGoon(700, 250),
+                "goon": PatrollingGoon(700, 250, False, None),
                 "rect": pygame.Rect(760, 140, 50, 50),
                 "starting": (785, 165),
                 "ending": (710, 640),
@@ -1382,7 +1380,7 @@ class OutsideLightningBuildingScene(AdventureScene):
                 "range": 100
             },
             { # bottom left row
-                "goon": PatrollingGoon(700, 250),
+                "goon": PatrollingGoon(700, 250, False, None),
                 "rect": pygame.Rect(60, 340, 50, 50),
                 "starting": (85, 365),
                 "ending": (570, 640),
@@ -1390,7 +1388,7 @@ class OutsideLightningBuildingScene(AdventureScene):
                 "range": 75
             },
             { # bottom row
-                "goon": PatrollingGoon(700, 250),
+                "goon": PatrollingGoon(700, 250, False, None),
                 "rect": pygame.Rect(1075, 600, 50, 50),
                 "starting": (1100, 635),
                 "ending": (590, 635),
@@ -1398,7 +1396,7 @@ class OutsideLightningBuildingScene(AdventureScene):
                 "range": 75
             },
             { # right row bottom
-                "goon": SleepyPatrollingGoon(700, 250),
+                "goon": SleepyPatrollingGoon(700, 250, False, None),
                 "rect": pygame.Rect(1130, 460, 50, 50),
                 "starting": (1155, 485),
                 "ending": (1155, 485),
@@ -1406,7 +1404,7 @@ class OutsideLightningBuildingScene(AdventureScene):
                 "range": 50
             },
             { # right row middle
-                "goon": SleepyPatrollingGoon(700, 250),
+                "goon": SleepyPatrollingGoon(700, 250, False, None),
                 "rect": pygame.Rect(995, 290, 50, 50),
                 "starting": (1020, 315),
                 "ending": (1020, 315),
@@ -1414,7 +1412,7 @@ class OutsideLightningBuildingScene(AdventureScene):
                 "range": 50
             },
             { # right row top
-                "goon": SleepyPatrollingGoon(700, 250),
+                "goon": SleepyPatrollingGoon(700, 250, False, None),
                 "rect": pygame.Rect(1145, 155, 50, 50),
                 "starting": (1170, 180),
                 "ending": (1170, 180),
@@ -1438,7 +1436,7 @@ class OutsideLightningBuildingScene(AdventureScene):
 
     def handle_child_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.type == pygame.MOUSEBUTTONDOWN:
 
                 # handle dialogue system input
                 self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
@@ -1496,7 +1494,6 @@ class LightningBuildingFloor1Scene(AdventureScene):
 
         # scene additional walls
         self.all_walls.extend([
-            # (x1, y1, x2, y2)
 
             # room walls
             (0, 12, 1200, 12),      # top wall
@@ -1558,7 +1555,7 @@ class LightningBuildingFloor1Scene(AdventureScene):
 
     def handle_child_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.type == pygame.MOUSEBUTTONDOWN:
 
                 # handle gears box input
                 self.gears = self.gears_box.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
@@ -1593,7 +1590,6 @@ class LightningLabScene(AdventureScene):
 
         # scene additional walls
         self.all_walls.extend([
-            # (x1, y1, x2, y2)
 
             # lab walls
             (1180, 0, 1180, 730),   # right wall
@@ -1983,7 +1979,7 @@ class LightningLabScene(AdventureScene):
 
     def handle_child_input(self, events):
         for event in events:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.type == pygame.MOUSEBUTTONDOWN:
 
                 # handle dialogue system input
                 self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
@@ -1995,7 +1991,7 @@ class LightningLabScene(AdventureScene):
                 if self.dialogue_system.current_stage == "free_play":
 
                     # handle puzzle inputs
-                    if not self.experiment_successful:
+                    if event.button == 1 and not self.experiment_successful:
 
                         # handle switches input
                         for switch in self.switches:
@@ -2157,7 +2153,6 @@ class LightningBuildingFloor2Scene(AdventureScene):
 
         # scene additional walls
         self.all_walls.extend([
-            # (x1, y1, x2, y2)
             
             # room walls
             (0, 20, 1200, 20),      # top wall
@@ -2221,19 +2216,19 @@ class LightningBuildingFloor2Scene(AdventureScene):
                 "fight_rect": pygame.Rect(650, 130, 50, 30),
                 "goon_types": [
                     {
-                        "goon": TankyGoon(700, 100, None, False),
+                        "goon": TankyGoon(700, 100, False, None),
                         "mini_image_pos": (450, 100)
                     },
                     {
-                        "goon": BounceGoon(700, 300, None, False),
+                        "goon": BounceGoon(700, 300, False, None),
                         "mini_image_pos": (420, 60)
                     },
                     {
-                        "goon": SpitefulGoon(900, 400, None, False),
+                        "goon": SpitefulGoon(900, 400, False, None),
                         "mini_image_pos": (500, 80)
                     },
                     {
-                        "goon": HealingGoon(900, 200, None, False),
+                        "goon": HealingGoon(900, 200, False, None),
                         "mini_image_pos": (490, 30)
                     }
                 ]
@@ -2289,25 +2284,26 @@ class LightningBuildingFloor2Scene(AdventureScene):
     def handle_child_input(self, events):
         for event in events:
             if event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:
 
-                    # handle dialogue system input
-                    self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
-                    if self.dialogue_system.action == "fight":
-                        self.dialogue_system.action = None
-                        return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
+                # handle dialogue system input
+                self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
+                if self.dialogue_system.action == "fight":
+                    self.dialogue_system.action = None
+                    return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
 
+                # handle other inputs when in free play stage
+                if self.dialogue_system.current_stage == "free_play":
+
+                    # handle checkpoint runes input
+                    self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
+                    
                     # handle exit place input
-                    if self.dialogue_system.current_stage == "free_play" and not self.checkpoint_runes.open and self.door_charge_2.charged:
+                    if not self.checkpoint_runes.open and self.door_charge_2.charged:
                         exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
 
                         # exit the scene
                         if exit:
                             return LightningBuildingFloor3Scene(self.fonts, self.font_cache, self.saved_data)
-
-                # handle checkpoint runes input
-                if self.dialogue_system.current_stage == "free_play":
-                    self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
 
             # handle electric charge input
             if self.dialogue_system.current_stage == "free_play" and not self.checkpoint_runes.open:
@@ -2436,19 +2432,19 @@ class LightningBuildingFloor3Scene(AdventureScene):
                 "fight_rect": pygame.Rect(160, 170, 50, 30),
                 "goon_types": [
                     {
-                        "goon": PowerfulGoon(700, 150, None, False),
+                        "goon": PowerfulGoon(700, 150, False, None),
                         "mini_image_pos": (140, 200)
                     },
                     {
-                        "goon": PercentageGoon(700, 350, None, False),
+                        "goon": PercentageGoon(700, 350, False, None),
                         "mini_image_pos": (110, 250)
                     },
                     {
-                        "goon": BlockGoon(900, 400, None, False),
+                        "goon": BlockGoon(900, 400, False, None),
                         "mini_image_pos": (60, 260)
                     },
                     {
-                        "goon": HealtonGoon(900, 200, None, False),
+                        "goon": HealtonGoon(900, 200, False, None),
                         "mini_image_pos": (80, 210)
                     }
                 ]
@@ -2458,19 +2454,19 @@ class LightningBuildingFloor3Scene(AdventureScene):
                 "fight_rect": pygame.Rect(820, 570, 50, 30),
                 "goon_types": [
                     {
-                        "goon": FireGoon(700, 200, None, False),
+                        "goon": FireGoon(700, 200, False, None),
                         "mini_image_pos": (830, 600)
                     },
                     {
-                        "goon": IceGoon(700, 350, None, False),
+                        "goon": IceGoon(700, 350, False, None),
                         "mini_image_pos": (890, 600)
                     },
                     {
-                        "goon": HybridGoon(900, 150),
+                        "goon": HybridGoon(900, 150, False, None),
                         "mini_image_pos": (860, 650)
                     },
                     {
-                        "goon": MissGoon(900, 300),
+                        "goon": MissGoon(900, 300, False, None),
                         "mini_image_pos": (920, 640)
                     }
                 ]
@@ -2513,47 +2509,52 @@ class LightningBuildingFloor3Scene(AdventureScene):
     def handle_child_input(self, events):
         for event in events:
             if event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:
 
-                    # handle surprise battle input
-                    fight = self.surprise_system.handle_input(event)
-                    if fight:
-                        return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
-                    
-                    if not self.surprise_system.active_batch and not self.note_1.open and not self.note_2.open and not self.computer.open and not self.door_password.open:
+                # handle surprise battle input
+                fight = self.surprise_system.handle_input(event)
+                if fight:
+                    return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
 
-                        # handle closet input
-                        self.closet_1.handle_input(event, self.fonts, self.active_effects, self.party.rect)
-                        self.closet_3.handle_input(event, self.fonts, self.active_effects, self.party.rect)
-                        if not self.closet_2.open or self.closet_gears.collected:
-                            self.closet_2.handle_input(event, self.fonts, self.active_effects, self.party.rect)
-                        if self.closet_2.clicked:
-                            self.closet_2.clicked = False
-                            return self
-                        if self.closet_2.open:
-                            self.gears = self.closet_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
+                # handle other inputs when a surprise batch is not active
+                if not self.surprise_system.active_batch:
 
-                        # handle exit place input
-                        if self.door_password.unlocked:
-                            exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+                    # handle door password input
+                    if not self.note_1.open and not self.note_2.open and not self.computer.open:
+                        self.party.moving, self.party_menu.openable = self.door_password.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
 
-                            # exit the scene
-                            if exit:
-                                return BlankScene(self.fonts, self.font_cache, self.saved_data)
+                    # handle other inputs when password is not open
+                    if not self.door_password.open:
 
-                # handle door password input
-                if not self.surprise_system.active_batch and not self.note_1.open and not self.note_2.open and not self.computer.open:
-                    self.party.moving, self.party_menu.openable = self.door_password.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
+                        # handle readable objects input
+                        if not self.note_2.open and not self.computer.open:
+                            self.party.moving, self.party_menu.openable = self.note_1.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
+                        if not self.note_1.open and not self.computer.open:
+                            self.party.moving, self.party_menu.openable = self.note_2.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
+                        if not self.note_1.open and not self.note_2.open:
+                            self.party.moving, self.party_menu.openable = self.computer.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
 
-                # handle readable objects input
-                if not self.surprise_system.active_batch and not self.door_password.open:
-                    if not self.note_2.open and not self.computer.open:
-                        self.party.moving, self.party_menu.openable = self.note_1.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
-                    if not self.note_1.open and not self.computer.open:
-                        self.party.moving, self.party_menu.openable = self.note_2.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
-                    if not self.note_1.open and not self.note_2.open:
-                        self.party.moving, self.party_menu.openable = self.computer.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.moving, self.party_menu.openable)
-                
+                        # handle other inputs when readable objects are not open
+                        if not self.note_1.open and not self.note_2.open and not self.computer.open:
+
+                            # handle closet input
+                            self.closet_1.handle_input(event, self.fonts, self.active_effects, self.party.rect)
+                            self.closet_3.handle_input(event, self.fonts, self.active_effects, self.party.rect)
+                            if not self.closet_2.open or self.closet_gears.collected:
+                                self.closet_2.handle_input(event, self.fonts, self.active_effects, self.party.rect)
+                            if self.closet_2.clicked:
+                                self.closet_2.clicked = False
+                                return self
+                            if self.closet_2.open:
+                                self.gears = self.closet_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
+
+                            # handle exit place input
+                            if self.door_password.unlocked:
+                                exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+
+                                # exit the scene
+                                if exit:
+                                    return BlankScene(self.fonts, self.font_cache, self.saved_data)
+
         return self
 
     def update(self):
@@ -2584,7 +2585,7 @@ class LightningBuildingFloor3Scene(AdventureScene):
             self.exit_place.draw(screen, self.fonts, self.text_cache)
 
 # ------------------------------
-# TEMP SCENE CLASSES
+# TEMP SCENES
 # ------------------------------
 
 class BlankScene():
@@ -2653,9 +2654,9 @@ class TestBattleScene(StoryBattleScene):
         self.electric_bot = ElectricBot(250, 500)
 
         # create enemy goons
-        self.goon1 = DummyGoon(700, 100)
-        self.goon2 = DummyGoon(700, 300)
-        self.goon3 = DummyGoon(700, 500)
+        self.goon1 = DummyGoon(700, 100, False, None)
+        self.goon2 = DummyGoon(700, 300, False, None)
+        self.goon3 = DummyGoon(700, 500, False, None)
 
         # list of characters
         self.player_bots = [self.gun_bot, self.healer_bot, self.electric_bot]

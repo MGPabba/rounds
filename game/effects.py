@@ -59,7 +59,7 @@ class Projectile:
         self.distance_y = self.target_y - self.source_y
 
 # ------------------------------
-# LINEAR PROJECTILE CLASSES
+# LINEAR PROJECTILES
 # ------------------------------
 
 class LinearProjectile(Projectile):
@@ -234,7 +234,7 @@ class PatrolProjectile(LinearProjectile):
         pygame.draw.circle(screen, (0, 0, 255), (round(self.blue_x), round(self.blue_y)), 5)
 
 # ------------------------------
-# CIRCULAR PROJECTILE CLASSES
+# CIRCULAR PROJECTILES
 # ------------------------------
 
 class ShieldProjectile(Projectile):
@@ -404,7 +404,7 @@ class BounceProjectile(ArcProjectile):
                     self.bounce_sound.play()
 
 # ------------------------------
-# GLITCHY PROJECTILE CLASSES
+# GLITCHY PROJECTILES
 # ------------------------------
 
 class GlitchyProjectile(Projectile):
@@ -552,7 +552,7 @@ class GlitchyBlockProjectile(GlitchyProjectile):
         pygame.draw.rect(screen, self.color, (self.x + self.shake_x, self.y + self.shake_y, 10, 10), 2)
 
 # ------------------------------
-# LINE PROJECTILE CLASSES
+# LINE PROJECTILES
 # ------------------------------
 
 class LaserProjectile():

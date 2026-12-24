@@ -261,7 +261,7 @@ class PartyMenu:
                 screen.blit(bot_image, bot_image_rect)
 
 # ------------------------------
-# GAME SYSTEMS CLASSES
+# GAME SYSTEMS
 # ------------------------------
 
 class DialogueSystem:
@@ -283,7 +283,7 @@ class DialogueSystem:
 
     def handle_input(self, event, party_moving, party_menu_openable):
         # handle dialogue lines based on the current stage
-        if self.current_stage != "free_play" and self.dialogue[self.current_stage]["input_box"].collidepoint(event.pos):
+        if event.button == 1 and self.current_stage != "free_play" and self.dialogue[self.current_stage]["input_box"].collidepoint(event.pos):
             self.select_next_button_sound.play()
             
             # advance to the next line
@@ -373,7 +373,7 @@ class PatrolSystem:
 
     def handle_input(self, event):
         # get ready to fight discovered goon
-        if self.discovered_goon:
+        if event.button == 1 and self.discovered_goon:
             box_x = max(0, min(1150, self.discovered_goon["rect"].centerx + 10))
             box_y = max(0, self.discovered_goon["rect"].centery - 50)
             fight_box = pygame.Rect(box_x, box_y, 50, 30)
@@ -469,7 +469,7 @@ class SurpriseSystem:
 
     def handle_input(self, event):
         # get ready to fight surprise goons
-        if self.active_batch and self.active_batch["entered"] and not self.active_batch["defeated"] and self.active_batch["fight_rect"].collidepoint(event.pos):
+        if event.button == 1 and self.active_batch and self.active_batch["entered"] and not self.active_batch["defeated"] and self.active_batch["fight_rect"].collidepoint(event.pos):
             return True
 
         return False
@@ -509,7 +509,7 @@ class SurpriseSystem:
             screen.blit(fight_text, fight_text_rect)
 
 # ------------------------------
-# WORLD OBJECTS CLASSES
+# WORLD OBJECTS
 # ------------------------------
 
 class ExitPlace:
@@ -522,7 +522,7 @@ class ExitPlace:
         self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
 
     def handle_input(self, event, fonts, active_effects, party_rect, party_selected):
-        if self.rect.collidepoint(event.pos):
+        if event.button == 1 and self.rect.collidepoint(event.pos):
         
             # check if correct bot and close enough
             valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "All Bots", self.rect, "All bots are needed", "to exit the area", self.error_sound)
@@ -554,7 +554,7 @@ class GearsObject:
         self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
 
     def handle_input(self, event, fonts, gears, active_effects, party_rect):
-        if self.rect.collidepoint(event.pos) and not self.collected:
+        if event.button == 1 and not self.collected and self.rect.collidepoint(event.pos):
         
             # check if the bots are close enough
             valid_interaction = check_interaction(event, fonts, active_effects, party_rect, None, None, self.rect, None, None, self.error_sound)
@@ -599,7 +599,7 @@ class ToggleObject:
         self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
 
     def handle_input(self, event, fonts, active_effects, party_rect):
-        if self.rect.collidepoint(event.pos):
+        if event.button == 1 and self.rect.collidepoint(event.pos):
 
             # check if the bots are close enough
             valid_interaction = check_interaction(event, fonts, active_effects, party_rect, None, None, self.rect, None, None, self.error_sound)
@@ -636,7 +636,7 @@ class ReadObject:
         self.right_click_sound = pygame.mixer.Sound("assets/characters/right_click_sound.ogg")
 
     def handle_input(self, event, fonts, active_effects, party_rect, party_moving, party_menu_openable):
-        if event.button == 1 and self.rect.collidepoint(event.pos) and not self.open:
+        if event.button == 1 and not self.open and self.rect.collidepoint(event.pos):
 
             # check if the bots are close enough
             valid_interaction = check_interaction(event, fonts, active_effects, party_rect, None, None, self.rect, None, None, self.error_sound)
@@ -739,7 +739,7 @@ class PasswordObject:
         if event.button == 1:
 
             # handle password object input
-            if self.rect.collidepoint(event.pos) and not self.open and not self.unlocked:
+            if not self.open and not self.unlocked and self.rect.collidepoint(event.pos):
 
                 # check if the bots are close enough
                 valid_interaction = check_interaction(event, fonts, active_effects, party_rect, None, None, self.rect, None, None, self.error_sound)
@@ -831,7 +831,7 @@ class PasswordObject:
                 screen.blit(number_text, number_text_rect)
 
 # ------------------------------
-# BOTS ABILITIES CLASSES
+# BOTS ABILITIES
 # ------------------------------
 
 class MetalObject:
@@ -852,7 +852,7 @@ class MetalObject:
         self.error_sound = pygame.mixer.Sound("assets/story/adventure/error_sound.ogg")
 
     def handle_input(self, event, fonts, active_effects, party_rect, party_selected):
-        if self.rect.collidepoint(event.pos) and not self.destroyed:
+        if event.button == 1 and not self.destroyed and self.rect.collidepoint(event.pos):
 
             # check if correct bot and close enough
             valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "Gun Bot", self.rect, "You need a bot that", "can destroy metal", self.error_sound)
@@ -920,7 +920,7 @@ class CheckpointRunes:
         if event.button == 1:
 
             # handle input for opening the puzzle window
-            if self.rect.collidepoint(event.pos) and not self.open and not self.activated:
+            if not self.open and not self.activated and self.rect.collidepoint(event.pos):
 
                 # check if correct bot and close enough
                 valid_interaction = check_interaction(event, fonts, active_effects, party_rect, party_selected, "Healer Bot", self.rect, "You need a bot that", "can activate runes", self.error_sound)

@@ -283,7 +283,7 @@ class MainMenuScene():
         screen.blit(lane_coming_soon_text, lane_coming_soon_text_rect)
 
 # ------------------------------
-# BASE BATTLE SCENE CLASS
+# BASE BATTLE SCENE
 # ------------------------------
 
 class BattleScene():
@@ -816,7 +816,7 @@ class EndlessModeScene(BattleScene):
             new_goon = BasicGoon(
                 slot["x"] + x_offset,
                 slot["y"] + y_offset,
-                slot_id, False)
+                False, slot_id)
             self.enemy_goons.append(new_goon)
 
     def handle_input(self, events):

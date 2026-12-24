@@ -22,7 +22,7 @@ from .effects import (
 )
 
 # ------------------------------
-# GOON CLASSES
+# GOON CLASS
 # ------------------------------
 
 class Goon(Character):
@@ -41,11 +41,23 @@ class Goon(Character):
     dead_image = None
     mini_image = None
 
-    def __init__(self, x, y):
+    def __init__(self, x, y, quantumized, slot_id):
         super().__init__(x, y)
 
         # goon specific info
-        self.quantumized = False
+        self.quantumized = quantumized
+        self.slot_id = slot_id
+
+        # quantumized animation
+        self.quantum_hue = random.randint(0, 360)
+        self.quantum_color = pygame.Color(0)
+        self.quantum_timer = 0
+        self.quantum_cooldown = 0
+        self.quantum_y = 0
+        self.quantum_height = 0
+        self.quantum_offset = 0
+
+        # idle animation
         self.float_direction = 2
         self.float_offset = random.choice([-4, -2, 0, 2, 4])
 
@@ -68,6 +80,35 @@ class Goon(Character):
                     self.float_direction = -2
                 elif self.float_offset <= -4:
                     self.float_direction = 2
+
+        # update quantumized animation if quantumized and alive
+        if self.quantumized and self.visual_health > 0:
+
+            # change goon color continuously
+            self.quantum_hue = (self.quantum_hue + 2) % 360
+            self.quantum_color.hsva = (self.quantum_hue, 75, 100, 100)
+
+            # randomize the quantumized effect
+            if self.quantum_cooldown <= 0:
+                self.quantum_cooldown = random.randint(0, 120)
+                self.quantum_timer = random.randint(0, 60)
+                self.quantum_height = random.randint(10, 50)
+                self.quantum_y = random.randint(1, 100 - self.quantum_height - 1)
+                self.quantum_offset = random.randint(-40, 40)
+
+            # decrease quantum timer and cooldown
+            if self.quantum_timer > 0:
+                self.quantum_timer -= 1
+            else:
+                self.quantum_cooldown -= 1
+
+    def lore_text(self, fonts, lore):
+        super().lore_text(fonts, lore)
+
+        # add quantumized info to lore text
+        if self.quantumized and self.name != "Spiteful Goon":
+            lore.append((f"* This goon has been quantumized. When destroyed, it will perform its", "less"))
+            lore.append((f"action on every {self.target}. The goon also drops double the gears. *", "normal"))
 
     def draw(self, screen, fonts, text_cache, battle_state, inspecting_character, elemental_bot):
         # dead image
@@ -165,61 +206,12 @@ class Goon(Character):
             pygame.draw.rect(screen, (255, 0, 0), self.rect, 3)
 
 # ------------------------------
-# ENDLESS GOON CLASSES
+# ENDLESS GOONS
 # ------------------------------
-
-class EndlessGoon(Goon):
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y)
-
-        # endless goon specific info
-        self.slot_id = slot_id
-        self.quantumized = quantumized
-
-        # quantumized animation
-        self.quantum_hue = random.randint(0, 360)
-        self.quantum_color = pygame.Color(0)
-        self.quantum_timer = 0
-        self.quantum_cooldown = 0
-        self.quantum_y = 0
-        self.quantum_height = 0
-        self.quantum_offset = 0
-
-    def update_idle_animation(self):
-        super().update_idle_animation()
-
-        # update quantumized animation
-        if self.quantumized and self.visual_health > 0:
-
-            # change goon color continuously
-            self.quantum_hue = (self.quantum_hue + 2) % 360
-            self.quantum_color.hsva = (self.quantum_hue, 75, 100, 100)
-
-            # randomize the quantumized effect
-            if self.quantum_cooldown <= 0:
-                self.quantum_cooldown = random.randint(0, 120)
-                self.quantum_timer = random.randint(0, 60)
-                self.quantum_height = random.randint(10, 50)
-                self.quantum_y = random.randint(1, 100 - self.quantum_height - 1)
-                self.quantum_offset = random.randint(-40, 40)
-
-            # decrease quantum timer and cooldown
-            if self.quantum_timer > 0:
-                self.quantum_timer -= 1
-            else:
-                self.quantum_cooldown -= 1
-
-    def lore_text(self, fonts, lore):
-        super().lore_text(fonts, lore)
-
-        # add quantumized info to lore text
-        if self.quantumized and self.name != "Spiteful Goon":
-            lore.append((f"* This goon has been quantumized. When destroyed, it will perform its", "less"))
-            lore.append((f"action on every {self.target}. The goon also drops double the gears. *", "normal"))
 
 # ----- Unique Goons -----
 
-class BasicGoon(EndlessGoon):
+class BasicGoon(Goon):
     # basic goon info
     name = "Basic Goon"
     description = "A basic enemy goon that deals damage to a bot."
@@ -234,8 +226,8 @@ class BasicGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/basic_goon/basic_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # basic goon specific info
         self.real_health = 5
@@ -255,7 +247,7 @@ class BasicGoon(EndlessGoon):
         # add action stats to lore text
         lore.append((f"Damage: {self.damage}", "normal"))
 
-class TankyGoon(EndlessGoon):
+class TankyGoon(Goon):
     # tanky goon info
     name = "Tanky Goon"
     description = "A tanky enemy goon that has more health than others."
@@ -270,8 +262,8 @@ class TankyGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/tanky_goon/tanky_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # tanky goon specific info
         self.real_health = 10
@@ -291,7 +283,7 @@ class TankyGoon(EndlessGoon):
         # add action stats to lore text
         lore.append((f"Damage: {self.damage}", "normal"))
 
-class BounceGoon(EndlessGoon):
+class BounceGoon(Goon):
     # bounce goon info
     name = "Bounce Goon"
     description = "This goon shoots a ball that bounces between bots dealing damage."
@@ -306,8 +298,8 @@ class BounceGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/bounce_goon/bounce_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # bounce goon specific info
         self.real_health = 5
@@ -329,7 +321,7 @@ class BounceGoon(EndlessGoon):
         lore.append((f"Bounces: {self.bounce_amount}", "normal"))
         lore.append((f"Damage: {self.damage}", "normal"))
 
-class SpitefulGoon(EndlessGoon):
+class SpitefulGoon(Goon):
     # spiteful goon info
     name = "Spiteful Goon"
     description = "A spiteful goon this goon is. It will attack whoever attacked it last."
@@ -344,8 +336,8 @@ class SpitefulGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/spiteful_goon/spiteful_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # spiteful goon specific info
         self.real_health = 5
@@ -380,7 +372,7 @@ class SpitefulGoon(EndlessGoon):
 
 # ----- Damage Goons -----
 
-class PowerfulGoon(EndlessGoon):
+class PowerfulGoon(Goon):
     # powerful goon info
     name = "Powerful Goon"
     description = "A powerful enemy goon that attacks a bot while increasing its damage every round."
@@ -395,8 +387,8 @@ class PowerfulGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/powerful_goon/powerful_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # powerful goon specific info
         self.real_health = 5
@@ -424,7 +416,7 @@ class PowerfulGoon(EndlessGoon):
         # add action stats to lore text
         lore.append((f"Damage: {self.damage}", "normal"))
 
-class PercentageGoon(EndlessGoon):
+class PercentageGoon(Goon):
     # percentage goon info
     name = "Percentage Goon"
     description = "A goon that deals damage to a bot based on its current health. The amount of damage is rounded down with a minimum of 1 damage."
@@ -439,8 +431,8 @@ class PercentageGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/percentage_goon/percentage_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # percentage goon specific info
         self.real_health = 5
@@ -460,7 +452,7 @@ class PercentageGoon(EndlessGoon):
         # add action stats to lore text
         lore.append((f"Damage: {self.damage}%", "normal"))
 
-class RandomGoon(EndlessGoon):
+class RandomGoon(Goon):
     # random goon info
     name = "Random Goon"
     description = "A goon that deals random amounts of damage to a bot."
@@ -475,8 +467,8 @@ class RandomGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/random_goon/random_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # random goon specific info
         self.real_health = 5
@@ -498,7 +490,7 @@ class RandomGoon(EndlessGoon):
         lore.append((f"Min Damage: {self.damage - 2}", "normal"))
         lore.append((f"Max Damage: {self.damage + 2}", "normal"))
 
-class ChargeGoon(EndlessGoon):
+class ChargeGoon(Goon):
     # charge goon info
     name = "Charge Goon"
     description = "A goon that either charges, which doubles its damage, or attacks, which damages a bot."
@@ -514,8 +506,8 @@ class ChargeGoon(EndlessGoon):
     attack_sound = pygame.mixer.Sound("assets/goons/charge_goon/charge_goon_attack_sound.ogg")
     charge_sound = pygame.mixer.Sound("assets/goons/charge_goon/charge_goon_charge_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # charge goon specific info
         self.real_health = 5
@@ -555,7 +547,7 @@ class ChargeGoon(EndlessGoon):
 
 # ----- Effect Goons -----
 
-class FireGoon(EndlessGoon):
+class FireGoon(Goon):
     # fire goon info
     name = "Fire Goon"
     description = "This goon sets a bot on fire. Fire damage ignores effects."
@@ -570,8 +562,8 @@ class FireGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/fire_goon/fire_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # fire goon specific info
         self.real_health = 5
@@ -590,7 +582,7 @@ class FireGoon(EndlessGoon):
         # add action stats to lore text
         lore.append((f"Fire Rounds: {self.fire_rounds_amount}", "normal"))
 
-class IceGoon(EndlessGoon):
+class IceGoon(Goon):
     # ice goon info
     name = "Ice Goon"
     description = "A goon that fires an ice projectile at a bot. After the bot has been hit multiple times, it will be frozen and cannot attack for a round."
@@ -605,8 +597,8 @@ class IceGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/ice_goon/ice_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # ice goon specific info
         self.real_health = 5
@@ -624,7 +616,7 @@ class IceGoon(EndlessGoon):
         # add action stats to lore text
         lore.append(("Ice Hits Needed: 2", "normal"))
 
-class MarkGoon(EndlessGoon):
+class MarkGoon(Goon):
     # mark goon info
     name = "Mark Goon"
     description = "This goon marks a bot. A marked bot takes double damage from all sources for a round."
@@ -639,8 +631,8 @@ class MarkGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/mark_goon/mark_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # mark goon specific info
         self.real_health = 5
@@ -658,7 +650,7 @@ class MarkGoon(EndlessGoon):
         # add action stats to lore text
         lore.append(("Mark Hits Needed: 1", "normal"))
 
-class NerfGoon(EndlessGoon):
+class NerfGoon(Goon):
     # nerf goon info
     name = "Nerf Goon"
     description = "A goon like this nerfs a bot's damage for a round. The damage nerf can't nerf the damage below 1."
@@ -673,8 +665,8 @@ class NerfGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/nerf_goon/nerf_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # nerf goon specific info
         self.real_health = 5
@@ -695,7 +687,7 @@ class NerfGoon(EndlessGoon):
 
 # ----- Support Goons -----
 
-class ReductionGoon(EndlessGoon):
+class ReductionGoon(Goon):
     # reduction goon info
     name = "Reduction Goon"
     description = "This goon gives a fellow goon a damage reduction shield."
@@ -710,8 +702,8 @@ class ReductionGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/reduction_goon/reduction_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # reduction goon specific info
         self.real_health = 5
@@ -730,7 +722,7 @@ class ReductionGoon(EndlessGoon):
         # add action stats to lore text
         lore.append((f"Damage Reduction: {round((1-self.reduction_shield_amount) * 100)}%", "normal"))
 
-class BlockGoon(EndlessGoon):
+class BlockGoon(Goon):
     # block goon info
     name = "Block Goon"
     description = "This goon gives a fellow goon a block barrier."
@@ -745,8 +737,8 @@ class BlockGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/block_goon/block_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # block goon specific info
         self.real_health = 5
@@ -765,7 +757,7 @@ class BlockGoon(EndlessGoon):
         # add action stats to lore text
         lore.append((f"Block Chance: {self.block_amount}%", "normal"))
 
-class HealingGoon(EndlessGoon):
+class HealingGoon(Goon):
     # healing goon info
     name = "Healing Goon"
     description = "A healing goon that heals a fellow goon."
@@ -780,8 +772,8 @@ class HealingGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/healing_goon/healing_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # healing goon specific info
         self.real_health = 5
@@ -801,7 +793,7 @@ class HealingGoon(EndlessGoon):
         # add action stats to lore text
         lore.append((f"Heal: {self.heal}", "normal"))
 
-class HealtonGoon(EndlessGoon):
+class HealtonGoon(Goon):
     # healton goon info
     name = "Healton Goon"
     description = "A goon that heals random amounts to a fellow goon."
@@ -816,8 +808,8 @@ class HealtonGoon(EndlessGoon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/healton_goon/healton_goon_sound.ogg")
 
-    def __init__(self, x, y, slot_id, quantumized):
-        super().__init__(x, y, slot_id, quantumized)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # healton goon specific info
         self.real_health = 5
@@ -841,7 +833,7 @@ class HealtonGoon(EndlessGoon):
         lore.append((f"Max Heal: {self.max_heal}", "normal"))
 
 # ------------------------------
-# STORY GOON CLASSES
+# STORY GOONS
 # ------------------------------
 
 class DummyGoon(Goon):
@@ -859,8 +851,8 @@ class DummyGoon(Goon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/dummy_goon/dummy_goon_sound.ogg")
 
-    def __init__(self, x, y):
-        super().__init__(x, y)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # dummy goon specific info
         self.real_health = 5
@@ -895,8 +887,8 @@ class PatrollingGoon(Goon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/patrolling_goon/patrolling_goon_sound.ogg")
 
-    def __init__(self, x, y):
-        super().__init__(x, y)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # patrolling goon specific info
         self.real_health = 5
@@ -931,8 +923,8 @@ class SleepyPatrollingGoon(Goon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/sleepy_patrolling_goon/sleepy_patrolling_goon_sound.ogg")
 
-    def __init__(self, x, y):
-        super().__init__(x, y)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # sleepy patrolling goon specific info
         self.real_health = 5
@@ -968,8 +960,8 @@ class MissGoon(Goon):
     miss_sound = pygame.mixer.Sound("assets/goons/miss_goon/miss_goon_miss_sound.ogg")
     attack_sound = pygame.mixer.Sound("assets/goons/miss_goon/miss_goon_attack_sound.ogg")
 
-    def __init__(self, x, y):
-        super().__init__(x, y)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # miss goon specific info
         self.real_health = 5
@@ -1008,8 +1000,8 @@ class HybridGoon(Goon):
     # sound effects
     attack_sound = pygame.mixer.Sound("assets/goons/hybrid_goon/hybrid_goon_sound.ogg")
 
-    def __init__(self, x, y):
-        super().__init__(x, y)
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
 
         # hybrid goon specific info
         self.real_health = 5
