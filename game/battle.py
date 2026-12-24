@@ -1311,7 +1311,7 @@ class Execution:
         # change to player turn over or victory if all enemies are dead
         enemies_alive = False
         for enemy in enemy_goons:
-            if enemy.real_health > 0:
+            if enemy.real_health > 0 or enemy.has_death_ability:
                 enemies_alive = True
                 break
         if not enemies_alive:

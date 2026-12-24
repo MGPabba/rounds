@@ -28,6 +28,7 @@ from .effects import (
 class Goon(Character):
     # goon info
     character_type = "Goon"
+    has_death_ability = False
 
     # colors
     box_background_color = (255, 75, 75)
@@ -1025,3 +1026,131 @@ class HybridGoon(Goon):
         # add action stats to lore text
         lore.append((f"Damage: {self.damage}", "normal"))
         lore.append((f"Self Heal: {self.heal}", "normal"))
+
+class SplitGoon(Goon):
+    # split goon info
+    name = "Split Goon"
+    description = "A goon that splits into two smaller goons when destroyed."
+    target = "Bot"
+    projectile_offset = (-30, -28)
+    has_death_ability = True
+
+    # images
+    idle_image_path = "assets/goons/split_goon/split_goon_idle.png"
+    hurt_image_path = "assets/goons/split_goon/split_goon_hurt.png"
+    dead_image_path = "assets/goons/split_goon/split_goon_idle.png"
+
+    # sound effects
+    attack_sound = pygame.mixer.Sound("assets/goons/split_goon/split_goon_sound.ogg")
+    split_sound = pygame.mixer.Sound("assets/goons/split_goon/split_sound.ogg")
+
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
+
+        # split goon specific info
+        self.real_health = 8
+        self.visual_health = 8
+        self.gears_reward = 0
+        self.damage = 1
+
+    def perform_attack(self, active_effects, target):
+        # perform action on target character
+        damage, reduction = self.damage_calculations(target, self.damage)
+        active_effects.append(LinearProjectile((255, 0, 0), self, target, self.projectile_offset, damage, reduction, "Damage"))
+        self.attack_sound.play()
+
+    def perform_death_ability(self, enemy_goons):
+        # spawn two smaller goons when destroyed
+        self.split_sound.play()
+        MiniSplitGoon.load_images()
+        enemy_goons.append(MiniSplitGoon(700, 300, False, None))
+        enemy_goons.append(MiniSplitGoon(900, 300, False, None))
+        enemy_goons.remove(self)
+    
+    def lore_text(self, fonts, lore):
+        super().lore_text(fonts, lore)
+
+        # add action stats to lore text
+        lore.append((f"Damage: {self.damage}", "normal"))
+
+class MiniSplitGoon(Goon):
+    # mini split goon info
+    name = "Mini Split Goon"
+    description = "A smaller goon that splits into two even smaller goons when destroyed."
+    target = "Bot"
+    projectile_offset = (-10, -28)
+    has_death_ability = True
+
+    # images
+    idle_image_path = "assets/goons/mini_split_goon/mini_split_goon_idle.png"
+    hurt_image_path = "assets/goons/mini_split_goon/mini_split_goon_hurt.png"
+    dead_image_path = "assets/goons/mini_split_goon/mini_split_goon_idle.png"
+
+    # sound effects
+    attack_sound = pygame.mixer.Sound("assets/goons/mini_split_goon/mini_split_goon_sound.ogg")
+    split_sound = pygame.mixer.Sound("assets/goons/mini_split_goon/split_sound.ogg")
+
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
+
+        # mini split goon specific info
+        self.real_health = 4
+        self.visual_health = 4
+        self.gears_reward = 0
+        self.damage = 1
+
+    def perform_attack(self, active_effects, target):
+        # perform action on target character
+        damage, reduction = self.damage_calculations(target, self.damage)
+        active_effects.append(LinearProjectile((255, 0, 0), self, target, self.projectile_offset, damage, reduction, "Damage"))
+        self.attack_sound.play()
+
+    def perform_death_ability(self, enemy_goons):
+        # spawn two even smaller goons when destroyed
+        self.split_sound.play()
+        MiniGoon.load_images()
+        enemy_goons.append(MiniGoon(self.rect.x, 200, False, None))
+        enemy_goons.append(MiniGoon(self.rect.x, 400, False, None))
+        enemy_goons.remove(self)
+
+    def lore_text(self, fonts, lore):
+        super().lore_text(fonts, lore)
+
+        # add action stats to lore text
+        lore.append((f"Damage: {self.damage}", "normal"))
+
+class MiniGoon(Goon):
+    # mini goon info
+    name = "Mini Goon"
+    description = "Just a mini goon that deals damage to a bot."
+    target = "Bot"
+    projectile_offset = (-10, -18)
+
+    # images
+    idle_image_path = "assets/goons/mini_goon/mini_goon_idle.png"
+    hurt_image_path = "assets/goons/mini_goon/mini_goon_hurt.png"
+    dead_image_path = "assets/goons/mini_goon/mini_goon_dead.png"
+
+    # sound effects
+    attack_sound = pygame.mixer.Sound("assets/goons/mini_goon/mini_goon_sound.ogg")
+
+    def __init__(self, x, y, quantumized, slot_id):
+        super().__init__(x, y, quantumized, slot_id)
+
+        # mini goon specific info
+        self.real_health = 2
+        self.visual_health = 2
+        self.gears_reward = random.randint(1, 5)
+        self.damage = 1
+
+    def perform_attack(self, active_effects, target):
+        # perform action on target character
+        damage, reduction = self.damage_calculations(target, self.damage)
+        active_effects.append(LinearProjectile((255, 0, 0), self, target, self.projectile_offset, damage, reduction, "Damage"))
+        self.attack_sound.play()
+
+    def lore_text(self, fonts, lore):
+        super().lore_text(fonts, lore)
+
+        # add action stats to lore text
+        lore.append((f"Damage: {self.damage}", "normal"))

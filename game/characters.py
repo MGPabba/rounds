@@ -129,6 +129,11 @@ class Character:
                     if goon.real_health > 0:
                         self.perform_attack(active_effects, goon)
 
+        # if goon is dead and has a death ability, perform the ability
+        if self.character_type == "Goon" and self.visual_health == 0 and self.has_death_ability:
+            self.has_death_ability = False
+            self.perform_death_ability(enemy_goons)
+
     def take_heal(self, active_effects, amount):
         # increase health
         self.visual_health += amount
