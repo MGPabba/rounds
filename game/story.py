@@ -1194,7 +1194,7 @@ class OutsideLabScene(AdventureScene):
                     # handle checkpoint runes input
                     self.party.moving, self.party_menu.openable = self.checkpoint_runes.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected, self.party.moving, self.party_menu.openable)
 
-                    # handle input when checkpoint puzzle is not open
+                    # handle other inputs when checkpoint puzzle is not open
                     if not self.checkpoint_runes.open:
 
                         # handle bush gears input
@@ -1202,8 +1202,6 @@ class OutsideLabScene(AdventureScene):
 
                         # handle exit place input
                         exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
-
-                        # exit the scene
                         if exit:
                             self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                             return LightningCutScene(self.fonts, self.font_cache, self.saved_data)
@@ -1444,26 +1442,22 @@ class OutsideLightningBuildingScene(AdventureScene):
                 # handle other inputs when in free play stage
                 if self.dialogue_system.current_stage == "free_play":
 
-                    # fight patrolling goons if discovered
+                    # handle patrol system input
                     fight = self.patrol_system.handle_input(event)
                     if fight:
                         self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                         return PatrolBattleScene(self.fonts, self.font_cache, self.saved_data)
 
-                    # destroy metal garbage
+                    # handle garbage input
                     self.metal_garbage.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
                     if self.metal_garbage.just_destroyed:
                         self.metal_garbage.just_destroyed = False
                         return self
-
-                    # collect gears if metal garbage is destroyed
                     if self.metal_garbage.destroyed:
                         self.gears = self.garbage_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
 
                     # handle exit place input
                     exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
-
-                    # exit the scene
                     if exit:
                         self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                         return LightningBuildingFloor1Scene(self.fonts, self.font_cache, self.saved_data)
@@ -1562,8 +1556,6 @@ class LightningBuildingFloor1Scene(AdventureScene):
 
                 # handle exit place input
                 exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
-
-                # exit the scene
                 if exit:
                     self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                     return LightningLabScene(self.fonts, self.font_cache, self.saved_data)
@@ -2048,8 +2040,6 @@ class LightningLabScene(AdventureScene):
                     # handle exit place input
                     if self.door_charge.charged:
                         exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
-
-                        # exit the scene
                         if exit:
                             self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                             return LightningBuildingFloor2Scene(self.fonts, self.font_cache, self.saved_data)
@@ -2301,8 +2291,6 @@ class LightningBuildingFloor2Scene(AdventureScene):
                     # handle exit place input
                     if not self.checkpoint_runes.open and self.door_charge_2.charged:
                         exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
-
-                        # exit the scene
                         if exit:
                             self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                             return LightningBuildingFloor3Scene(self.fonts, self.font_cache, self.saved_data)
