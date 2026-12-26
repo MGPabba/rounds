@@ -830,6 +830,62 @@ class PasswordObject:
                 number_text_rect = number_text.get_rect(center=num["rect"].center)
                 screen.blit(number_text, number_text_rect)
 
+class BurnObject:
+    def __init__(self, name, rect, image):
+        # burn object info
+        self.name = name
+        self.rect = rect
+        self.image = image
+
+        # burn object state
+        self.burning = False
+        self.burned = False
+        self.timer = 0
+        self.max_timer = 300
+        self.particles = []
+
+        # sound effects
+        self.burning_sound = pygame.mixer.Sound("assets/story/adventure/burning_sound.ogg")
+
+    def update(self):
+        # update burn object state
+        if self.burning and not self.burned:
+
+            # update the burn timer
+            self.timer += 1
+            if self.timer >= self.max_timer:
+                self.burning = False
+                self.burned = True
+
+            # create particles
+            if self.timer % 10 == 0:
+                self.particles.append({
+                    "x": random.randint(self.rect.left, self.rect.right),
+                    "y": random.randint(self.rect.top, self.rect.bottom),
+                    "color": (255, random.randint(0, 255), 0),
+                    "life": 30
+                })
+                self.burning_sound.play()
+
+        # update particles
+        for particle in self.particles[:]:
+            particle["y"] -= 1
+            particle["life"] -= 1
+            if particle["life"] <= 0:
+                self.particles.remove(particle)
+
+    def draw(self, screen, fonts, text_cache):
+        # draw burn object with burning effect
+        if not self.burned:
+            image = self.image.copy()
+            image.fill((int(255 * (self.timer / self.max_timer)), 0, 0), special_flags=pygame.BLEND_RGB_ADD)
+            screen.blit(image, self.rect)
+            draw_hover_box(screen, fonts, text_cache, self.rect, self.name)
+
+        # draw particles
+        for particle in self.particles:
+            pygame.draw.rect(screen, particle["color"], (particle["x"], particle["y"], 2, 2))
+
 # ------------------------------
 # BOTS ABILITIES
 # ------------------------------

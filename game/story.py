@@ -7,7 +7,7 @@ import random
 # import game modules
 from .adventure import (draw_hover_box,
     Party, PartyMenu, DialogueSystem, PatrolSystem, SurpriseSystem,
-    ExitPlace, GearsObject, ToggleObject, ReadObject, PasswordObject,
+    ExitPlace, GearsObject, ToggleObject, ReadObject, PasswordObject, BurnObject,
     MetalObject, CheckpointRunes, ElectricCharge
 )
 from .bots import GunBot, HealerBot, ElectricBot
@@ -16,7 +16,7 @@ from .goons import (
     DummyGoon, PatrollingGoon, SleepyPatrollingGoon,
     TankyGoon, BounceGoon, SpitefulGoon, HealingGoon,
     PowerfulGoon, PercentageGoon, BlockGoon, HealtonGoon,
-    FireGoon, IceGoon, MissGoon, HybridGoon
+    FireGoon, IceGoon, MissGoon, HybridGoon, SplitGoon
 )
 from .helper import wrap_text, dynamic_text, render_text
 from .battle import SystemBox, Execution
@@ -2289,6 +2289,7 @@ class LightningBuildingFloor2Scene(AdventureScene):
                 self.party.moving, self.party_menu.openable = self.dialogue_system.handle_input(event, self.party.moving, self.party_menu.openable)
                 if self.dialogue_system.action == "fight":
                     self.dialogue_system.action = None
+                    self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                     return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
 
                 # handle other inputs when in free play stage
@@ -2303,6 +2304,7 @@ class LightningBuildingFloor2Scene(AdventureScene):
 
                         # exit the scene
                         if exit:
+                            self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                             return LightningBuildingFloor3Scene(self.fonts, self.font_cache, self.saved_data)
 
             # handle electric charge input
@@ -2383,9 +2385,6 @@ class LightningBuildingFloor2Scene(AdventureScene):
 class LightningBuildingFloor3Scene(AdventureScene):
     def __init__(self, fonts, font_cache, saved_data):
         super().__init__(fonts, font_cache, saved_data)
-
-        # scene sound effects
-        self.closet_sound = pygame.mixer.Sound("assets/story/lightning_building_floor_3/closet_sound.ogg")
 
         # scene images
         self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/lightning_building_floor_3/background.png").convert_alpha(), 2)
@@ -2480,13 +2479,16 @@ class LightningBuildingFloor3Scene(AdventureScene):
         self.party_menu.openable = True
 
         # create closet elements
-        self.closet_1 = ToggleObject("Closet", pygame.Rect(400, 240, 50, 100), self.closet_sound,
+        self.closet_1 = ToggleObject("Closet", pygame.Rect(400, 240, 50, 100),
+            pygame.mixer.Sound("assets/story/lightning_building_floor_3/closet_sound.ogg"),
             pygame.image.load("assets/story/lightning_building_floor_3/closet.png").convert_alpha(),
             pygame.image.load("assets/story/lightning_building_floor_3/closet_empty.png").convert_alpha())
-        self.closet_2 = ToggleObject("Closet", pygame.Rect(460, 240, 50, 100), self.closet_sound,
+        self.closet_2 = ToggleObject("Closet", pygame.Rect(460, 240, 50, 100),
+            pygame.mixer.Sound("assets/story/lightning_building_floor_3/closet_sound.ogg"),
             pygame.image.load("assets/story/lightning_building_floor_3/closet.png").convert_alpha(),
             pygame.image.load("assets/story/lightning_building_floor_3/closet_empty.png").convert_alpha())
-        self.closet_3 = ToggleObject("Closet", pygame.Rect(520, 240, 50, 100), self.closet_sound,
+        self.closet_3 = ToggleObject("Closet", pygame.Rect(520, 240, 50, 100),
+            pygame.mixer.Sound("assets/story/lightning_building_floor_3/closet_sound.ogg"),
             pygame.image.load("assets/story/lightning_building_floor_3/closet.png").convert_alpha(),
             pygame.image.load("assets/story/lightning_building_floor_3/closet_empty.png").convert_alpha())
         self.closet_gears = GearsObject("Collect Gears", pygame.Rect(460, 240, 50, 100), 5,
@@ -2513,6 +2515,7 @@ class LightningBuildingFloor3Scene(AdventureScene):
                 # handle surprise battle input
                 fight = self.surprise_system.handle_input(event)
                 if fight:
+                    self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
                     return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
 
                 # handle other inputs when a surprise batch is not active
@@ -2550,10 +2553,9 @@ class LightningBuildingFloor3Scene(AdventureScene):
                             # handle exit place input
                             if self.door_password.unlocked:
                                 exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
-
-                                # exit the scene
                                 if exit:
-                                    return BlankScene(self.fonts, self.font_cache, self.saved_data)
+                                    self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                                    return LightningBuildingFloor4Scene(self.fonts, self.font_cache, self.saved_data)
 
         return self
 
@@ -2583,6 +2585,115 @@ class LightningBuildingFloor3Scene(AdventureScene):
             draw_hover_box(screen, self.fonts, self.text_cache, pygame.Rect(450, 250, 300, 210), "Scroll up and down to enter the code")
         if self.door_password.unlocked:
             self.exit_place.draw(screen, self.fonts, self.text_cache)
+
+class LightningBuildingFloor4Scene(AdventureScene):
+    def __init__(self, fonts, font_cache, saved_data):
+        super().__init__(fonts, font_cache, saved_data)
+
+        # scene images
+        self.background_image = pygame.transform.scale_by(pygame.image.load("assets/story/lightning_building_floor_4/background.png").convert_alpha(), 2)
+        self.sunlight_image = pygame.image.load("assets/story/lightning_building_floor_4/sunlight.png").convert_alpha()
+
+        # scene additional walls
+        self.all_walls.extend([
+
+            # room walls
+            (0, 20, 1200, 20),      # top wall
+            (1180, 0, 1180, 730),   # right wall
+            (0, 710, 1200, 710),    # bottom wall
+            (20, 0, 20, 730),       # left wall
+
+            # wood sides
+            (100, 130, 150, 130),   # top side
+            (150, 130, 150, 180),   # right side
+            (150, 180, 100, 180),   # bottom side
+            (100, 180, 100, 130)    # left side
+        ])
+
+        # store wood sides
+        self.wood_sides = [
+            (100, 130, 150, 130),   # top side
+            (150, 130, 150, 180),   # right side
+            (150, 180, 100, 180),   # bottom side
+            (100, 180, 100, 130)    # left side
+        ]
+
+        # create surprise system for the scene
+        self.surprise_system = SurpriseSystem({
+            "boss": {
+                "trigger_rect": pygame.Rect(500, 0, 700, 730),
+                "fight_rect": pygame.Rect(550, 200, 50, 30),
+                "goon_types": [
+                    {
+                        "goon": SplitGoon(800, 300, False, None),
+                        "mini_image_pos": (550, 150)
+                    }
+                ]
+            }
+        })
+
+        # create game elements
+        self.party = Party((50, 480))
+        self.party.moving = True
+        self.party_menu.openable = True
+        self.window = ToggleObject("Window", pygame.Rect(0, 100, 20, 100),
+            pygame.mixer.Sound("assets/story/lightning_building_floor_4/window_sound.ogg"),
+            pygame.image.load("assets/story/lightning_building_floor_4/window_closed.png").convert_alpha(),
+            pygame.image.load("assets/story/lightning_building_floor_4/window_open.png").convert_alpha())
+        self.wood = BurnObject("Wood", pygame.Rect(100, 130, 50, 50),
+            pygame.image.load("assets/story/lightning_building_floor_4/wood.png").convert_alpha())
+        self.wood_gears = GearsObject("Collect Gears", pygame.Rect(100, 130, 50, 50), 5,
+            pygame.image.load("assets/story/lightning_building_floor_4/wood_gears.png").convert_alpha(), None)
+        self.exit_place = ExitPlace("Upstairs", pygame.Rect(1180, 85, 20, 120))
+
+    def handle_child_input(self, events):
+        for event in events:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+
+                # handle surprise battle input
+                fight = self.surprise_system.handle_input(event)
+                if fight:
+                    self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                    return SurpriseBattleScene(self.fonts, self.font_cache, self.saved_data)
+
+                # handle other inputs when a surprise batch is not active
+                if not self.surprise_system.active_batch:
+
+                    # handle window input
+                    self.window.handle_input(event, self.fonts, self.active_effects, self.party.rect)
+                    if self.wood.burned:
+                        self.gears = self.wood_gears.handle_input(event, self.fonts, self.gears, self.active_effects, self.party.rect)
+                        if self.wood_gears.collected:
+                            for side in self.wood_sides:
+                                if side in self.all_walls:
+                                    self.all_walls.remove(side)
+
+                    # handle exit place input
+                    exit = self.exit_place.handle_input(event, self.fonts, self.active_effects, self.party.rect, self.party.selected)
+                    if exit:
+                        self.saved_data["story_mode"]["current_scene"]["gears"] = self.gears
+                        return BlankScene(self.fonts, self.font_cache, self.saved_data)
+
+        return self
+
+    def update(self):
+        super().update()
+        
+        # update game elements
+        self.party.moving, self.party_menu.openable = self.surprise_system.update(self.party.rect, self.party.moving, self.party_menu.openable)
+        self.wood.burning = self.window.open
+        self.wood.update()
+
+    def draw_child(self, screen):
+        # draw game elements
+        self.surprise_system.draw(screen, self.fonts, self.text_cache)
+        self.window.draw(screen, self.fonts, self.text_cache)
+        if self.window.open:
+            screen.blit(self.sunlight_image, (20, 100))
+        self.wood.draw(screen, self.fonts, self.text_cache)
+        if self.wood.burned:
+            self.wood_gears.draw(screen, self.fonts, self.text_cache)
+        self.exit_place.draw(screen, self.fonts, self.text_cache)
 
 # ------------------------------
 # TEMP SCENES
